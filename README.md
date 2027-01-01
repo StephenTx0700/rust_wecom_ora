@@ -19,7 +19,7 @@
 
 **方式一：下载安装包（推荐）**
 
-从 [GitHub Releases](https://github.com/StephenTx0700/rust_wecom_ora/releases) 下载对应系统的完整包并解压，进入解压后的目录：
+从 [GitHub Releases](https://github.com/StephenTx0700/rust_wecom_orca/releases) 下载对应系统的完整包并解压，进入解压后的目录：
 
 | 系统 | 启动 |
 |---|---|

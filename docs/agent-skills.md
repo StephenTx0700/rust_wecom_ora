@@ -6,7 +6,7 @@ WeComOrca Skill 让外部 Agent 协助安装、配置、检测和运维插件及
 
 ## 1. 安装 Skill
 
-**首次安装（推荐）：只下载对应系统的完整平台包。** 从 [GitHub Releases](https://github.com/StephenTx0700/rust_wecom_ora/releases) 选 Windows、Linux 或 macOS 的安装包，核对同一 Release 的 SHA256 后解压。目录中已经包含 Bridge、Orca 插件、部署脚本、Skill 目录和可直接导入的 Skill ZIP。
+**首次安装（推荐）：只下载对应系统的完整平台包。** 从 [GitHub Releases](https://github.com/StephenTx0700/rust_wecom_orca/releases) 选 Windows、Linux 或 macOS 的安装包，核对同一 Release 的 SHA256 后解压。目录中已经包含 Bridge、Orca 插件、部署脚本、Skill 目录和可直接导入的 Skill ZIP。
 
 将解压后的完整目录交给外部 Agent，或先安装其中的 Skill，再给 Agent 提供完整目录路径。Agent 优先利用已有文件，不需要再次下载独立插件包或 Skill 包。
 

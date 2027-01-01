@@ -16,7 +16,7 @@ const {pathToFileURL} = require("node:url");
   try {
     global.fetch=async (url,opts)=>{
       seen.push(url);
-      assert.equal(url,"https://api.github.com/repos/StephenTx0700/rust_wecom_ora/releases/tags/"+tag);
+      assert.equal(url,"https://api.github.com/repos/StephenTx0700/rust_wecom_orca/releases/tags/"+tag);
       assert.equal(opts.method,"GET");
       const bytes=Buffer.from(JSON.stringify(body));
       return {status:200,ok:true,headers:{get:()=>null},arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)};

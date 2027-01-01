@@ -35,7 +35,7 @@ Orca 要求上架插件免费安装和使用。是否接受上述非商业授权
 
 以独立基线工作区为根目录：
 
-    python .github/scripts/orca_marketplace.py prepare --out-dir marketplace-dist/plugin --source-repository StephenTx0700/rust_wecom_ora --allow-dirty-preview
+    python .github/scripts/orca_marketplace.py prepare --out-dir marketplace-dist/plugin --source-repository StephenTx0700/rust_wecom_orca --allow-dirty-preview
     orca plugin validate marketplace-dist/plugin --json
 
 这只适用于未打 tag 的本地候选，不可用于正式推送。目录需不存在；重复预览请选择新输出目录。正式发布由工作流执行。

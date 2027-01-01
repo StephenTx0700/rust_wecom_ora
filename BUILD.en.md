@@ -136,7 +136,7 @@ Track connections, execution, delivery, uploads, memory, threads, handles and st
 
 ## 5. CI and release artifacts
 
-Manual [GitHub Actions](https://github.com/StephenTx0700/rust_wecom_ora/actions) runs produce build artifacts only. Formal releases require a new pushed `vX.Y.Z` tag. Cargo.toml, Cargo.lock package version, plugin manifest and tag agree.
+Manual [GitHub Actions](https://github.com/StephenTx0700/rust_wecom_orca/actions) runs produce build artifacts only. Formal releases require a new pushed `vX.Y.Z` tag. Cargo.toml, Cargo.lock package version, plugin manifest and tag agree.
 
 | Target | Full archive |
 |---|---|

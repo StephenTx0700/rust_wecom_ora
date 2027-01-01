@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / ".github/scripts"))
 import orca_marketplace as market
 import package_release as pkg
 
-SOURCE = "StephenTx0700/rust_wecom_ora"
+SOURCE = "StephenTx0700/rust_wecom_orca"
 DEST = "StephenTx0700/wecom-orca-plugin"
 
 
