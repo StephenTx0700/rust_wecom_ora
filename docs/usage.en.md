@@ -1,0 +1,94 @@
+# User guide
+
+[中文](usage.md) · [Home](../README.en.md)
+
+## 1. Connect WeCom
+
+Start the bridge or open WeCom Bridge in Orca. Use the first-run wizard to scan, confirm on the phone and select an Orca target. The native status bar shows enabled account connectivity (refreshes about every 15 seconds); the Overview tab has versions, connections, reconnects and diagnostics.
+
+![Account binding](../orca-plugin/assets/shot-1-overview.png)
+
+Accounts & Routing manages accounts independently:
+
+- Add: enter an account ID, optional name and initial route; scan in WeCom. Submit only after confirmation, without typing Bot ID/Secret.
+- Rebind: select the existing account, confirm twice and scan to replace its credentials. Cancel to preserve the existing config.
+- Disable: confirm again; credentials, account and history remain available for re-enable.
+- Create an Orca Bot: request separately and approve inside Orca. Creation refreshes targets but never switches routes.
+
+Existing self-built HTTPS callback configuration remains supported. QR pairing is for Smart Bots.
+
+## 2. Select a route
+
+| Mode | Use |
+|---|---|
+| Direct | Local `bot:<name>` Home Chat, request-bound execution status |
+| Mail | Remote Bots, group collaboration and specified chats; orchestration and inbox delivery |
+| Terminal | An open Orca terminal pane, `term_*` |
+
+Direct falls back to Mail when unavailable. Accounts have separate routes; stable Bot UUIDs support rename reconciliation.
+
+![Routing and Bots](../orca-plugin/assets/shot-2-routing.png)
+
+For group collaboration, select an existing relay Bot and Orca group. Verify the current WeCom account and confirm the SOUL, Mail route and collaboration changes. Manually add the relay Bot to the Orca group; the bridge does not post to the group wall.
+
+![Group setup](../orca-plugin/assets/shot-3-group.png)
+
+## 3. Task commands
+
+Send commands in the original WeCom conversation. Group sessions are per-user by default; shared rooms have administrator restrictions.
+
+| Command | Purpose |
+|---|---|
+| `/help`, `/status` | Help, current binding and state |
+| `/bots`, `/terminals`, `/chats` | List targets |
+| `/use bot:name` | Switch target (also terminal or `chat:bot/chat-ID`) |
+| `/new` / `/reset` | Reset context; cancel pending unsubmitted work |
+| `/tasks` / `/tasks 2` | Recent tasks, next page |
+| `/detail 12` / `/progress 12` | Detail and confirmed local Agent tool progress |
+| `/queue` / `/next 12` | Inspect queue, prioritize personal queued work |
+| `/cancel 12` / `/clearqueue` | Cancel a waiting task or personal queue |
+| `/stop 12` | Stop Bridge delivery for the original task, not guaranteed Agent termination |
+| `/resume 12` | Recover unsubmitted work; approval may be required again |
+| `/retry 12` | Retry definitively rejected work with a preserved request |
+| `/resend 12` | Resend a stored result without running the Agent |
+| `/add 12 extra request` | Create a linked follow-up, not an in-place update |
+
+Observed tools are not overall completion percentage. Numbered stop applies only to a bound local-direct request; later work on that target is fenced until terminal evidence. Bare `/stop` or `/cancel` is best-effort session interruption, retaining queued messages. `/steer` is not dispatched; use `/add`.
+
+The session queue holds at most three waiting tasks. Approval-mode tasks submit in ingress order, not card-click order. After a crash, verify unknown accepted work in Orca before retrying; the bridge does not automatically replay it.
+
+![Task center](../orca-plugin/assets/shot-4-stats.png)
+
+Task Center filters by account, state and ID. Explicit running-task detail can read Agent progress; admins can confirm twice to cancel capacity waits. Copy task commands and send them in the originating WeCom conversation.
+
+## 4. File delivery and execution policy
+
+Agent & Triggers controls the system prompt, context directory, execution mode and file delivery policy.
+
+- By default only session attachments and the verified session output scope are allowed. With a valid local-direct `orca.output_dir`, the Agent receives a per-conversation subdirectory, never the shared root.
+- Add trusted absolute local or remote POSIX paths as needed. Account/host overrides inherit or replace the list. Explicit empty local roots remain conversation-only; empty remote roots deny remote delivery.
+- File policy applies after a safe Bridge restart. The panel distinguishes running from saved policy. Read-only mode is a prompt constraint, not an OS sandbox.
+- Send text, images, files and supported voice messages. A Bot can return a file on a separate `FILE: <absolute path>` line; unsupported transport types are reported.
+- File-size, sensitive-path, links and remote validations remain in force. Stored result attachments may expire or fail current policy checks.
+
+![Agent and file permissions](../orca-plugin/assets/shot-6-agent.png)
+
+## 5. Monitoring and troubleshooting
+
+| Situation | Action |
+|---|---|
+| Offline or displaced connection | Inspect Overview/Doctor; avoid multiple clients using one Bot ID |
+| Orca target missing | Start Orca, refresh targets; open a terminal pane for terminal mode |
+| Unknown task | Check the original Orca chat and `/detail ID` before retrying |
+| Execution succeeded but reply missing | `/resend ID` reuses the stored result |
+| File not delivered | Check existence, size, session directory and allowlist |
+
+If a sender name is unavailable, replies show a short ID or abbreviated opaque ID; authentication uses the full ID. Metrics distinguish execution, delivery and media uploads. Database-wide sessions/statistics are administrator views.
+
+![Sessions and statistics](../orca-plugin/assets/shot-5-sessions.png)
+
+See [Build and deploy](../BUILD.en.md) for lifecycle operations. Protect the admin token, config and database.
+
+## 6. Manage WeComOrca with an external Agent
+
+Install the Agent Skill when you want Codex, Cursor or another Agent to assist with setup, account configuration, connection checks or troubleshooting. Receiving Orca Bots do not need another Skill. See the [Agent Skill guide](agent-skills.en.md).

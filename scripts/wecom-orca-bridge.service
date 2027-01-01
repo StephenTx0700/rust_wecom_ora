@@ -1,0 +1,42 @@
+# ============================================================================
+# wecom-orca-bridge — systemd unit 模板
+#
+# 请勿直接使用本文件。用 scripts/install-systemd.sh 生成并安装，脚本会自动
+# 把其中的路径占位符与运行用户替换为实际值。
+#
+# 用户级安装（默认，推荐）：
+#   bash scripts/install-systemd.sh
+# 系统级安装（需 sudo）：
+#   sudo bash scripts/install-systemd.sh --system
+# ============================================================================
+
+[Unit]
+Description=WeCom Orca Bridge (Enterprise WeChat -> Orca bridge)
+Documentation=file:__ROOT__/README.md
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory="__ROOT__"
+ExecStart="__BIN__" --config "__ROOT__/config.toml"
+Environment="PATH=__PATH__"
+Environment=RUST_LOG=info
+# 若 bridge 需要访问 Orca 桌面端（GUI），取消下面两行注释并填入实际值：
+#   DISPLAY 通常为 :0（X11）或 :1；DBUS 为 /run/user/<uid>/bus。
+# Environment=DISPLAY=:0
+# Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/__UID__/bus
+
+# 崩溃自动重启，避免错误循环
+Restart=on-failure
+RestartSec=5
+
+# 企业微信 WS 长连接 + Orca 探测需要一定启动时间
+TimeoutStartSec=60
+TimeoutStopSec=90
+
+[Install]
+WantedBy=multi-user.target

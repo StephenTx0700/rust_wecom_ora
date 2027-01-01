@@ -1,0 +1,287 @@
+# ============================================================
+# wecom-orca-bridge 配置文件示例
+# 新增企微智能机器人请通过管理面板或 pair CLI 扫码绑定。已有账号重绑需要确认。配置文件和凭证不提交 Git。
+# Orca 连接与管理接口等非企微账号凭证字段仍支持环境变量覆盖（如 ORCA_*、ADMIN_TOKEN）。
+# ============================================================
+
+# 运行模式: "ws_bot" | "callback" | "dual"
+mode = "dual"
+
+# 是否启用并发有界任务队列（确保企微 HTTPS 回调 < 5s 返回）
+queue_capacity = 256
+# 工作协程数（同一 session_key 内部仍串行执行，避免多轮上下文乱序）
+worker_concurrency = 4
+
+# 群聊触发策略: "mention_only" | "always"
+group_trigger = "mention_only"
+# 机器人显示名称，用于在群聊文本中剔除 "@机器人" 前缀
+bot_name = "Orca"
+# 企微用户 / 群聊白名单（默认空数组表示全部放行；也可在 [[wecom_accounts]] 中按账号单独覆盖）
+allowed_users = []
+allowed_chats = []
+# 拒绝名单优先于允许名单；也可在每个账号中单独覆盖（未指定则继承）。
+deny_users = []
+deny_chats = []
+
+[sqlite]
+path = "./data/bridge.db"
+# MsgId 幂等去重记录保留小时数
+dedup_ttl_hours = 72
+
+[session]
+# 群聊会话隔离模式: "per_user" (wecom:group:{chat}:{user}) | "shared_room" (wecom:group:{chat})
+group_isolation = "per_user"
+# 滑动窗口保留的最近消息条数（1 轮 = user + assistant，20 条约 10 轮）
+window_messages = 20
+# 超过该条数时触发摘要压缩（调用 Orca 生成早期摘要）
+summarize_threshold = 28
+# 单次回复最大 UTF-8 字节数（企微文本/markdown 上限约 2048 字节，留安全余量）
+max_chunk_bytes = 1800
+# 默认路由到的 Orca Bot ID
+default_bot = "default"
+# 可通过 /use <alias> 切换的 Bot 映射
+[session.bots]
+# 桌面版 cli_terminal 模式下：值填 Orca 终端句柄（留空或 "active" 表示当前激活终端）
+# 可在企微中发送 /terminals 查看，再发 /use code 切换
+default = "active"
+code = "term_codex"
+review = "term_review"
+
+[media]
+# 解密/下载后的本地附件落盘目录（确保 Orca Agent 进程有读取权限）
+storage_dir = "./data/attachments"
+# 下载单个文件上限（字节，默认 20MB）
+max_download_bytes = 20971520
+# 图片允许上传至企微的上限（10MB）
+max_image_upload_bytes = 10485760
+# 普通文件允许上传至企微的上限（20MB）
+max_file_upload_bytes = 20971520
+# 是否在传给 Orca 的 Prompt 中附带图片 base64 data URI（同时始终附带本地绝对路径）
+include_image_base64 = true
+# base64 内联的最大图片字节数（默认 4MB，超过时仅传本地路径）
+max_inline_image_bytes = 4194304
+# 本地附件自动清理天数
+retention_days = 7
+# Bot 通过 `FILE: <路径>` 回传本地文件时，额外允许的目录白名单（可选）。
+# 空列表仅允许当前会话附件及安全专属产物目录，不是授权所有目录。信任的其它目录须显式授权。
+# 管理面板 Agent 设置 → 文件回传权限可编辑全局及覆盖列表；独立保存后必须安全重启 Bridge。
+# outgoing_allowed_dirs = ["/Users/me/orca-workspace", "/data/reports"]
+outgoing_allowed_dirs = []
+# 远端 SSH 路径使用 POSIX 绝对目录，仅授权可信且无外部符号链接的目录。默认关闭。
+remote_outgoing_allowed_dirs = []
+# 附件下载是否允许使用 HTTP_PROXY / HTTPS_PROXY / ALL_PROXY 等环境变量代理（默认 false）。
+# 默认禁用代理，保证下载连接的目标地址始终由内置安全 DNS 解析器解析并校验（拦截私网/回环等地址）；
+# 走代理时目标地址由代理侧解析，会绕过该校验。仅当本机必须经代理才能访问企微 CDN 时才设为 true。
+allow_proxy = false
+
+[orca]
+# 后端模式: "cli_terminal"（Orca 桌面版推荐） | "cli_orchestration" | "http"
+backend = "cli_terminal"
+# Bot 回信通道: "mail"（默认）| "direct"
+# - mail: orchestration send 邮件投递 + inbox 轮询回信（兼容远程主机，收口靠状态轮询+静默判定）
+# - direct: agent send 会话直投 + agent wait 真 turn 终态事件 + agent read 取回信（对齐 Orca 原生 UI 的生命周期绑定）
+#   仅本机 bot:<名称> 目标生效；群聊/远程主机(@host)/未找到 Home Chat 时自动回退 mail
+reply_transport = "mail"
+# Orca 桌面版 CLI 可执行文件名或绝对路径
+cli_bin = "orca"
+# 默认绑定目标：term_* 终端句柄 | bot:<名称>（Bot Home Chat） | chat:<bot>/<chat-id>（群聊/指定会话）
+# 留空或 "active" 表示当前激活终端；bot: / chat: 目标会自动走 cli_orchestration 通道
+default_terminal = ""
+# 可选：默认目标为 Orca Bot（bot:<名称> / chat:<bot>/<chat-id>）时记录的稳定 Bot UUID（旧版单账号使用）。
+# 留空即可：启动或面板刷新时会按当前名字自动回填；之后在 Orca 中给 Bot 改名，桥接会按此 UUID 自动同步为新名字。
+# default_bot_id = ""
+# 等待 TUI Agent 进入 tui-idle 的超时时间（毫秒）。默认 600000，与飞书桥 timeoutSec = 600 看齐
+wait_timeout_ms = 600000
+# `orca terminal read --limit` 读取行数上限
+read_limit = 1000
+# reply_transport = "direct" 时，随本轮消息附带多少条桥接侧历史消息作为上下文（0 = 不附带）
+# CLI 后端原本完全忽略会话历史，多轮对话只能靠 Bot 会话自身累积的记录（混有编排邮件等噪音）；
+# 开启后与飞书侧一样显式带上最近若干轮，占位回执类消息会被自动剔除。
+# 默认 20，对齐飞书桥 maxHistoryTurns = 10（即 20 条消息）
+reply_context_messages = 20
+# 附带的每条历史消息最大字符数（超出截断），控制 token 增长。默认 500，对齐飞书桥 historyMaxCharsPerMessage
+reply_context_max_chars = 500
+# 直投 prompt 头部注入的系统提示词（对齐飞书桥 systemPrompt）。留空 = 不注入
+# 默认与飞书桥原文一致，保证两条链路的行为基线相同
+# system_prompt = "你是一名通过企业微信与用户协作的全能智能助手。..."
+# 上下文规则目录，Agent 按需读取其中 Markdown 文件；它不是文件回传授权。
+# context_dir = ""
+# 执行策略: full（默认自动）| confirm（确认后投递）| read_only（只读提示，不是 OS 沙箱）。
+# safety_mode = "confirm"
+# 群协作仅在明确选择转发 Bot 并确认配置后启用，默认 false。
+# group_collab = false
+# 直投 prompt 是否注入 [WECOM_BRIDGE] / [WECOM_DELEGATED_REPLY] / [WECOM_FILE_OUTPUT] 三段指令块
+# （对齐飞书桥的 [FEISHU_BRIDGE] 等）。作用：让模型明确「在会话内直接答、忽略 botRequest JSON、
+#  不要发 orchestration reply」，避免被 Home Chat 里的历史编排邮件噪音误导
+bridge_directives = true
+# 是否解析回复末尾的 `<followups>a|b|c</followups>` 并转成企微文本建议
+# （对齐飞书桥 followups；企微无按钮 UI，降级为「你可以继续问：」列表）
+followups_enabled = true
+# 本机直投产物的既有绝对根目录，下发的是 wecom-sessions/<会话 UUID> 专属子目录。
+# 自动授权仅限该子目录；不会授权共享根目录。根须存在且非链接/重解析点。
+# 留空或根无效时不授予额外目录；会话附件及显式白名单仍有效。
+# output_dir = ""
+# 方案 D：是否聚合本轮 turn 内的多条 assistant 文本（默认 true）。
+# 群协作 / 分步汇报时 turn 内会有多段 assistant 输出，只取最后一条会丢成员细节；
+# 聚合时会丢弃占位回执（「已投递」「正在处理」等）、按规范化正文去重、互相包含的取更完整的一条。
+# 设为 false 退回「只取最后一条 assistant 文本」的旧行为
+aggregate_turn_replies = true
+# `cli_orchestration` / `bot:<name>` 模式下是否尝试通过 `--wait` 或 `inbox` 轮询回传回复
+orchestration_wait_reply = true
+# 可选：指定桥接自己的编排发件/收件箱终端句柄（防止 Orca 失去活跃终端焦点时报错 no_active_sender_terminal）
+# 留空时会自动读取 ORCA_TERMINAL_HANDLE，或自动匹配标题/句柄包含 wecom 的专用终端
+orchestration_from = ""
+# 未找到专用邮箱终端或句柄失效时，自动创建 `wecom-bridge` 终端并自愈重试
+orchestration_auto_create_mailbox = true
+# 以下仅在 backend = "http"（对接自建 HTTP 网关）时使用
+base_url = "http://127.0.0.1:9477/api/v1"
+token = ""
+timeout_secs = 180
+# 慢任务提示阈值（毫秒），超过后先回一条“已收到，正在处理…”
+ack_delay_ms = 1200
+# 可选：启用 HTTP MCP 端点 (/api/v1/agent/mcp) 作为补充工具通道
+mcp_endpoint = ""
+
+# ------------------------------------------------------------
+# 默认结构：多企微账号 [[wecom_accounts]]（推荐，首次配置即使用该结构）
+# 每个账号拥有独立的 session_key、去重键、Orca 编排邮箱 (wecom-bridge-<id>)
+# 与独立的附件令牌 / 转发目标，且不隐式继承顶层 default_terminal。
+# 只有一个账号时也使用 [[wecom_accounts]]；需要更多账号时继续追加 [[wecom_accounts]] 段。
+#
+# 兼容说明：旧版单账号配置（没有 [[wecom_accounts]]，凭证写在顶层 [wecom_ws] /
+# [wecom_callback]）仍可直接读取，无需手工迁移；之后新增第二个账号时会自动无损迁移。
+#
+# session_key_legacy：由旧版单账号「自动迁移」而来的账号会被自动写入 true，
+# 表示继续沿用旧版 `wecom` session/route/dedup key 前缀，从而保留迁移前的
+# 会话历史与 `/use` 路由记忆（SQLite 无需改名）。整个配置最多允许一个账号开启，
+# 否则两个账号会共用旧版 key 空间而串会话。新增账号不要设置此项。
+# ------------------------------------------------------------
+[[wecom_accounts]]
+# 账号可覆盖 [orca] 的同名默认参数，未指定的参数继续继承。
+# safety_mode = "confirm"
+# reply_transport = "direct"
+# group_collab = false
+# output_dir = "/data/reports"
+id = "main"
+enabled = true
+bot_name = "Orca"
+group_trigger = "mention_only"
+group_isolation = "per_user"
+backend = "cli_terminal"
+default_terminal = ""
+# 可选：default_terminal 为 Orca Bot 时记录的稳定 Bot UUID，用于 Bot 改名后自动同步目标名称。
+# 留空即可，启动或面板刷新时自动回填，无需手工填写。
+# default_bot_id = ""
+orchestration_from = ""
+[wecom_accounts.ws]
+enabled = true
+bot_id = ""
+secret = ""
+# 如需同时接入自建应用回调，可为账号配置 callback（不同账号可用不同 callback_path）：
+# [wecom_accounts.callback]
+# enabled = true
+# listen_addr = "0.0.0.0:8080"
+# callback_path = "/wecom/callback"
+# corp_id = ""
+# agent_id = 0
+# corp_secret = ""
+# token = ""
+# encoding_aes_key = ""
+
+# [[wecom_accounts]]
+# id = "ops"
+# enabled = true
+# bot_name = "OpsBot"
+# backend = "cli_orchestration"
+# default_terminal = "bot:wecom-bridge-ops"
+# default_bot_id = ""
+# orchestration_from = ""
+# [wecom_accounts.ws]
+# enabled = true
+# bot_id = ""
+# secret = ""
+
+# ------------------------------------------------------------
+# 顶层 [wecom_ws]：多账号结构下仅保留公共配对参数（扫码 pair 使用），
+# enabled = false 且不写凭证。仅旧版单账号配置在这里填写 bot_id / secret。
+# ------------------------------------------------------------
+[wecom_ws]
+enabled = false
+url = "wss://openws.work.weixin.qq.com"
+# 旧版单账号兼容：现有已授权凭证保存在此处；新绑定请使用扫码，不使用环境变量。
+# bot_id = ""
+# secret = ""
+heartbeat_interval_secs = 30
+reconnect_min_backoff_secs = 2
+reconnect_max_backoff_secs = 60
+# 是否启用流式回复 (aibot_respond_msg + stream.id + finish)
+streaming_reply = true
+# 扫码一键创建/关联配置（配合 `wecom-orca-bridge pair` 子命令使用）
+pair_base_url = "https://work.weixin.qq.com"
+pair_source = "wecom-orca-bridge"
+pair_poll_interval_secs = 3
+pair_timeout_secs = 180
+
+# ------------------------------------------------------------
+# 顶层 [wecom_callback]：多账号结构下仅保留公共 api_base_url；
+# 回调凭证请写在对应账号的 [wecom_accounts.callback] 中。
+# ------------------------------------------------------------
+[wecom_callback]
+enabled = false
+listen_addr = "0.0.0.0:8080"
+callback_path = "/wecom/callback"
+# 旧版单账号：在此填写回调凭证（不使用环境变量）
+# corp_id = ""
+# agent_id = 0
+# corp_secret = ""
+# token = ""
+# encoding_aes_key = ""
+# 企微 API 基地址（默认官方地址，私有化部署可替换）
+api_base_url = "https://qyapi.weixin.qq.com"
+
+# ------------------------------------------------------------
+# 本机管理 API（供 Orca 插件面板调用，仅允许 127.0.0.1 / ::1 回环访问）
+# ------------------------------------------------------------
+[admin]
+enabled = true
+# 监听地址（默认 127.0.0.1:9488，也可设为 127.0.0.1:0 自动分配空闲端口）
+listen_addr = "127.0.0.1:9488"
+# 地址与随机令牌发现文件（自动以 0600 权限同时写入此路径及 ~/.wecom-orca-bridge/admin.json，退出时自动清理）
+discovery_file = "./data/admin.json"
+# 可选固定令牌；留空时每次启动自动生成随机 UUID（支持环境变量 ADMIN_TOKEN）
+token = ""
+
+
+# ------------------------------------------------------------
+# 日志文件与自动轮转（命令行 --log-file 优先于此段配置；均留空时写 stdout）
+# ------------------------------------------------------------
+[logging]
+# file = "./data/bridge.log"
+# 输出格式："text"（默认）| "compact" | "json"（单行 NDJSON，便于 Loki/ELK/jq 聚合检索）
+# 也可通过命令行 --log-format 或环境变量 WECOM_LOG_FORMAT 覆盖
+# format = "text"
+# 单文件大小上限（字节，默认 10 MiB = 10485760）
+max_bytes = 10485760
+# 轮转保留份数（默认 3，即 .1 / .2 / .3）
+keep_files = 3
+
+# 执行并发上限，同名目标跨账号共享额度。等待超时后可在原会话 /resume 编号。
+[dispatch]
+global_limit = 16
+account_limit = 8
+agent_limit = 1
+# 满载时在后台等待，超时后手动恢复。0 表示不等待。
+wait_secs = 30
+# 全库附件快照总量，单位 MiB。0 不保存新快照，定期清理时移除已有快照。
+archive_limit_mib = 512
+
+# 共享群控制权限，键为账号 ID，值为企微用户 ID 列表。
+# [dispatch.shared_admins]
+# main = ["zhangsan"]
+
+# 精确匹配的账号或 SSH 目标覆盖（替换，而非合并）对应的 media 目录列表；未配置键时继承全局。
+# 显式 main = [] 仅本会话本地范围；显式 SSH host = [] 禁止该主机远程文件。
+# [dispatch.account_dirs]
+# main = ["D:/trusted/exports"]  # Windows；POSIX 示例：["/srv/exports"]
+# [dispatch.host_dirs]
+# "user@host:22" = ["/srv/exports"]

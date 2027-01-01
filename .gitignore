@@ -1,0 +1,31 @@
+# Rust 构建产物
+/target
+
+# 运行时数据（admin.json、SQLite 会话库、bridge.pid 等）
+/data
+
+# 本地配置（含企微 bot 密钥、token 等敏感信息，绝不提交）
+/config.toml
+# 多账号自动迁移前生成的备份，同样含明文凭证
+/config.toml.bak
+/config.toml.*
+
+# 通用
+.DS_Store
+Thumbs.db
+*.log
+
+# WorkBuddy 本地工作数据（AI 记忆/日志等，非项目源码）
+/.workbuddy/
+
+# Orca 插件调试产物（plugin shot 截图、dev 缓存等）
+/.orca/
+
+# Release archives and Python caches
+/dist/
+/plugin-dist/
+__pycache__/
+*.pyc
+
+# Local marketplace candidate
+/marketplace-dist/

@@ -1,0 +1,3046 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>企业微信 Bridge</title>
+  <style>
+    :root {
+      color-scheme: dark light;
+      --bg: #111315;
+      --card: #1a1d21;
+      --border: #2c3138;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .header h1 { font-size: 15px; margin: 0; font-weight: 600; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      margin-right: 6px;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--ok); }
+    .dot.warn { background: var(--warn); }
+    .dot.err { background: var(--danger); }
+    .muted { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    label { display: block; color: var(--muted); font-size: 12px; margin: 10px 0 4px; }
+    select, input[type="text"], input[type="password"] {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-family: ui-monospace, Menlo, monospace;
+    }
+    .warn-box {
+      display: none;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .warn-box div + div { margin-top: 4px; }
+    button {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #082f49;
+      font-weight: 600;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .qr-box {
+      margin-top: 10px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      display: none;
+      justify-content: center;
+    }
+    .qr-box img { max-width: 184px; height: auto; display: block; }
+    details summary { cursor: pointer; font-weight: 500; }
+    .footer-msg { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .badge-disabled {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #7f1d1d;
+      color: #fecaca;
+      border: 1px solid #ef4444;
+      vertical-align: middle;
+    }
+    .badge-disabled[hidden] { display: none; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .metrics-bar {
+      display: none;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .metrics-bar strong { color: var(--text); font-weight: 600; }
+    .doctor-list {
+      display: none;
+      margin-top: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+    .doctor-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 5px 0;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .doctor-item + .doctor-item { border-top: 1px dashed rgba(156, 163, 175, 0.2); }
+    .doctor-hint { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      padding: 8px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      border-radius: 0;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+      font-weight: 600;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-family: ui-monospace, Menlo, monospace;
+      resize: vertical;
+    }
+    input[type="number"] {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-family: ui-monospace, Menlo, monospace;
+    }
+    .field-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .field-row > div { flex: 1; min-width: 160px; }
+    .switch-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 0;
+    }
+    .switch-row .muted { margin: 0; }
+    .switch-row input[type="checkbox"] { cursor: pointer; }
+    .sessions-list { display: flex; flex-direction: column; gap: 8px; }
+    .session-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .session-item .sk { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: var(--accent); word-break: break-all; }
+    .session-item .meta { color: var(--muted); margin-top: 4px; }
+    .session-item .meta code { font-family: ui-monospace, Menlo, monospace; color: var(--text); }
+    .mode-grid { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 4px; }
+    .mode-card {
+      flex: 1 1 150px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      background: var(--card);
+      transition: border-color .12s, background .12s;
+    }
+    .mode-card:hover { border-color: var(--muted); }
+    .mode-card.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
+    .mode-card input { position: absolute; opacity: 0; pointer-events: none; }
+    .mode-card strong { font-size: 13px; font-weight: 600; }
+    .mode-card .d { font-size: 11px; color: var(--muted); line-height: 1.4; }
+    .route-preview {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 10px 0 12px;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+    .route-preview .hops { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+    .route-preview .hop { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; }
+    .route-preview .hop.hop-user { border-color: var(--accent); }
+    .route-preview .hop.hop-bot { border-color: var(--ok); }
+    .route-preview .hop.hop-warn { border-color: var(--warn); color: var(--warn); }
+    .route-preview .arr { color: var(--muted); }
+    .route-preview.warn { border-color: var(--warn); }
+    .route-preview .note { color: var(--muted); margin-top: 6px; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div style="display:flex;align-items:baseline;gap:8px">
+      <h1 data-i18n="企业微信 Bridge">企业微信 Bridge</h1>
+      <span class="muted" id="versionBadge"></span>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button type="button" id="refreshBtn" data-i18n="刷新">刷新</button>
+      <button type="button" class="primary" id="saveBtn" data-i18n="保存设置">保存设置</button>
+    </div>
+  </div>
+
+  <div class="warn-box" id="warningsBox"></div>
+
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab-btn active" data-tab="overview" data-i18n="概览">概览</button>
+    <button type="button" class="tab-btn" data-tab="rules" data-i18n="规则">规则</button>
+    <button type="button" class="tab-btn" data-tab="agent" data-i18n="Agent 与触发">Agent 与触发</button>
+    <button type="button" class="tab-btn" data-tab="accounts" data-i18n="账号与路由">账号与路由</button>
+    <button type="button" class="tab-btn" data-tab="groups" data-i18n="群协作">群协作</button>
+    <button type="button" class="tab-btn" data-tab="sessions" data-i18n="会话记录">会话记录</button>
+    <button type="button" class="tab-btn" data-tab="tasks" data-i18n="任务中心">任务中心</button>
+    <button type="button" class="tab-btn" data-tab="stats" data-i18n="统计">统计</button>
+  </div>
+
+  <div class="tab-panel active" id="panel-overview">
+
+  <div class="card" id="sidecarCard">
+    <div class="status-row">
+      <div>
+        <div><span class="dot" id="sidecarDot"></span><strong data-i18n="托管服务与自检">托管服务与自检</strong> <span class="muted" id="sidecarModeLabel"></span></div>
+        <div class="muted" id="sidecarSub" data-i18n="正在检测本机桥接运行时...">正在检测本机桥接运行时...</div>
+      </div>
+      <label style="margin:0;display:flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer;">
+        <input type="checkbox" id="autoStartToggle" checked />
+        <span data-i18n="自动拉起">自动拉起</span>
+      </label>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="primary" id="sidecarStartBtn" style="display:none" data-i18n="启动桥接">启动桥接</button>
+      <button type="button" class="primary" id="sidecarInstallBtn" style="display:none" data-i18n="下载并安装">下载并安装</button>
+      <button type="button" class="primary" id="sidecarCopySetupBtn" style="display:none" data-i18n="复制初始化命令">复制初始化命令</button>
+      <button type="button" id="doctorBtn" data-i18n="一键自检">一键自检</button>
+      <button type="button" id="sidecarRestartBtn" style="display:none" data-i18n="重启">重启</button>
+      <button type="button" id="sidecarStopBtn" style="display:none" data-i18n="停止">停止</button>
+      <button type="button" id="exportDiagBtn" data-i18n="复制脱敏诊断">复制脱敏诊断</button>
+    </div>
+    <div class="metrics-bar" id="metricsBar"></div>
+    <div class="doctor-list" id="doctorList"></div>
+    <div class="footer-msg" id="sidecarMsg"></div>
+  </div>
+
+  <div class="card">
+    <div class="status-row">
+      <div>
+        <div><span class="dot" id="connDot"></span><strong id="connTitle" data-i18n="检测中...">检测中...</strong></div>
+        <div class="muted" id="connSub" data-i18n="正在连接本机 wecom-orca-bridge 管理 API">正在连接本机 wecom-orca-bridge 管理 API</div>
+      </div>
+      <button type="button" id="manageAccountsBtn" data-i18n="管理企微账号">管理企微账号</button>
+    </div>
+    <div class="warn-box" id="wsHealthWarn" style="margin-top:10px;margin-bottom:0"></div>
+
+  </div>
+
+  </div><!-- /panel-overview -->
+
+  <div class="tab-panel" id="panel-rules">
+    <div class="card muted" data-i18n="以下设置仅对当前账号生效。本机直投输出根目录只自动授权专属会话子目录，不授权整个根目录。">以下设置仅对当前账号生效。本机直投输出根目录只自动授权专属会话子目录，不授权整个根目录。</div>
+    <div class="card">
+      <div class="row">
+        <strong data-i18n="系统提示词（System Prompt）">系统提示词（System Prompt）</strong>
+      </div>
+      <div class="muted" style="margin:6px 0 4px;" data-i18n="这里只放角色与行为规范；大段业务资料请放「上下文 / 规范目录」。">这里只放角色与行为规范；大段业务资料请放「上下文 / 规范目录」。</div>
+      <textarea id="systemPromptInput" style="min-height:200px" placeholder="多行 Markdown，留空则使用内置默认" data-i18n-placeholder="多行 Markdown，留空则使用内置默认"></textarea>
+    </div>
+    <div class="card">
+      <div class="row">
+        <strong data-i18n="上下文 / 规范目录">上下文 / 规范目录</strong>
+      </div>
+      <div class="muted" style="margin:6px 0 4px;" data-i18n="支持 ~ 和相对工作区路径；仅会话首次同步时注入解析后的目录路径与 Markdown 规则文件清单。">支持 ~ 和相对工作区路径；仅会话首次同步时注入解析后的目录路径与 Markdown 规则文件清单。</div>
+      <input type="text" id="contextDirInput" placeholder="如 ~/.orca/bots/windows 或留空" data-i18n-placeholder="如 ~/.orca/bots/windows 或留空" />
+    </div>
+  </div><!-- /panel-rules -->
+
+  <div class="tab-panel" id="panel-agent">
+    <div class="card">
+      <div class="row">
+        <strong data-i18n="回复与提示词">回复与提示词</strong>
+      </div>
+      <div class="switch-row">
+        <div>
+          <span data-i18n="注入桥接指令块（[WECOM_BRIDGE] 等）">注入桥接指令块（[WECOM_BRIDGE] 等）</span>
+          <div class="muted" data-i18n="会话内直答、忽略 botRequest JSON、不发 orchestration reply、产物目录">会话内直答、忽略 botRequest JSON、不发 orchestration reply、产物目录</div>
+        </div>
+        <input type="checkbox" id="bridgeDirectivesToggle" checked />
+      </div>
+      <div class="switch-row">
+        <div>
+          <span data-i18n="解析追问建议（&lt;followups&gt;）">解析追问建议（&lt;followups&gt;）</span>
+          <div class="muted" data-i18n="提取回复末尾的追问并降级为「你可以继续问」文本列表">提取回复末尾的追问并降级为「你可以继续问」文本列表</div>
+        </div>
+        <input type="checkbox" id="followupsToggle" checked />
+      </div>
+      <div class="switch-row">
+        <div>
+          <span data-i18n="聚合多条 assistant 输出">聚合多条 assistant 输出</span>
+          <div class="muted" data-i18n="群协作 / 分步汇报时聚合本轮多条回复，而非只取末条">群协作 / 分步汇报时聚合本轮多条回复，而非只取末条</div>
+        </div>
+        <input type="checkbox" id="aggregateToggle" checked />
+      </div>
+      <div class="switch-row">
+        <div>
+          <span data-i18n="群协作（群可见）">群协作（群可见）</span>
+          <div class="muted" data-i18n="仅对群聊请求提示 Bot 在指定 Orca 群协作。私聊不启用。">仅对群聊请求提示 Bot 在指定 Orca 群协作。私聊不启用。</div>
+        </div>
+        <input type="checkbox" id="groupCollabToggle" />
+      </div>
+      <div class="field-row">
+        <div>
+          <label for="contextMsgsInput" data-i18n="历史上下文条数">历史上下文条数</label>
+          <input type="number" id="contextMsgsInput" min="0" max="100" />
+        </div>
+        <div>
+          <label for="contextCharsInput" data-i18n="单条历史字符上限">单条历史字符上限</label>
+          <input type="number" id="contextCharsInput" min="100" max="4000" />
+        </div>
+        <div>
+          <label for="timeoutMsInput" data-i18n="任务超时（毫秒）">任务超时（毫秒）</label>
+          <input type="number" id="timeoutMsInput" min="10000" max="3600000" step="1000" />
+        </div>
+      </div>
+      <label for="safetyModeSelect" data-i18n="安全档位">安全档位</label>
+      <select id="safetyModeSelect">
+        <option value="full" data-i18n="自动执行（默认）">自动执行（默认）</option>
+        <option value="read_only" data-i18n="只读提示（非沙箱）">只读提示（非沙箱）</option>
+        <option value="confirm" data-i18n="需确认模式">需确认模式</option>
+      </select>
+      <div class="muted" style="margin:6px 0 0;" data-i18n="只读仅提示 Agent 不写文件，实际权限由 Orca 与 Agent 决定；confirm 执行前发确认卡。">只读仅提示 Agent 不写文件，实际权限由 Orca 与 Agent 决定；confirm 执行前发确认卡。</div>
+      <div class="muted" style="margin:10px 0 0;" data-i18n="投递模式（Mail / Direct / 终端直连）请在「账号与路由」页配置。">投递模式（Mail / Direct / 终端直连）请在「账号与路由」页配置。</div>
+      <label for="outputDirInput" data-i18n="产物输出目录">产物输出目录</label>
+      <input type="text" id="outputDirInput" placeholder="如 D:\rust-wecom-orca\rust-wecom-orca\data\out，留空不注入" data-i18n-placeholder="如 D:\rust-wecom-orca\rust-wecom-orca\data\out，留空不注入" />
+    </div>
+
+    <div class="card" id="filePolicyCard">
+      <div class="row">
+        <strong data-i18n="文件回传权限">文件回传权限</strong>
+        <button type="button" id="fpReload" data-i18n="重新读取（放弃未保存编辑）">重新读取（放弃未保存编辑）</button>
+      </div>
+      <div class="muted" data-i18n="空本地白名单仅允许本会话附件与安全专属产物目录，不允许任意文件。可显式授权可信目录；敏感文件、系统路径和大小检查仍生效。">空本地白名单仅允许本会话附件与安全专属产物目录，不允许任意文件。可显式授权可信目录；敏感文件、系统路径和大小检查仍生效。</div>
+      <div class="muted" id="fpStatus" role="status" style="white-space:pre-wrap;margin:8px 0"></div>
+      <div class="muted" id="fpRunning" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
+      <label for="fpLocal" data-i18n="全局本地附加允许目录（每行一个绝对路径）">全局本地附加允许目录（每行一个绝对路径）</label>
+      <textarea id="fpLocal" rows="3" placeholder="D:\trusted-reports"></textarea>
+      <label for="fpRemote" data-i18n="全局远程允许目录（每行一个 POSIX 绝对子目录，空列表禁止远程文件）">全局远程允许目录（每行一个 POSIX 绝对子目录，空列表禁止远程文件）</label>
+      <textarea id="fpRemote" rows="3" placeholder="/srv/reports"></textarea>
+      <button type="button" id="fpSaveGlobal" disabled data-i18n="保存全局目录权限">保存全局目录权限</button>
+      <details style="margin-top:12px">
+        <summary data-i18n="账号本地权限覆盖">账号本地权限覆盖</summary>
+        <label for="fpAccount" data-i18n="账号">账号</label>
+        <select id="fpAccount"></select>
+        <select id="fpAccountMode">
+          <option value="inherit" data-i18n="继承全局目录">继承全局目录</option>
+          <option value="override" data-i18n="使用独立目录列表（替换全局，空列表仅会话）">使用独立目录列表（替换全局，空列表仅会话）</option>
+        </select>
+        <textarea id="fpAccountRoots" rows="3" disabled></textarea>
+        <button type="button" id="fpSaveAccount" disabled data-i18n="保存账号目录权限">保存账号目录权限</button>
+      </details>
+      <details style="margin-top:12px">
+        <summary data-i18n="远程主机目录权限覆盖">远程主机目录权限覆盖</summary>
+        <label for="fpHost" data-i18n="Orca 目标 @ 后的远程主机标识">Orca 目标 @ 后的远程主机标识</label>
+        <input id="fpHost" list="fpHostList" placeholder="work-host" />
+        <datalist id="fpHostList"></datalist>
+        <select id="fpHostMode">
+          <option value="inherit" data-i18n="继承全局目录">继承全局目录</option>
+          <option value="override" data-i18n="使用独立目录列表（替换全局，空列表禁止远程文件）">使用独立目录列表（替换全局，空列表禁止远程文件）</option>
+        </select>
+        <textarea id="fpHostRoots" rows="3" disabled></textarea>
+        <button type="button" id="fpSaveHost" disabled data-i18n="保存主机目录权限">保存主机目录权限</button>
+      </details>
+      <div class="muted" data-i18n="文件目录权限独立保存；只有安全重启 Bridge 后生效，不会自动重启。">文件目录权限独立保存；只有安全重启 Bridge 后生效，不会自动重启。</div>
+    </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <strong data-i18n="仅群聊 @ 机器人响应">仅群聊 @ 机器人响应</strong>
+        <div class="muted" data-i18n="开启后群聊内需 @机器人 才触发 Orca 执行">开启后群聊内需 @机器人 才触发 Orca 执行</div>
+      </div>
+      <input type="checkbox" id="mentionToggle" checked />
+    </div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary data-i18n="会话与路由">会话与路由</summary>
+      <label for="isoSelect" data-i18n="群聊会话隔离">群聊会话隔离</label>
+      <select id="isoSelect">
+        <option value="per_user" data-i18n="per_user（每人独立上下文）">per_user（每人独立上下文）</option>
+        <option value="shared_room" data-i18n="shared_room（整群共享上下文）">shared_room（整群共享上下文）</option>
+      </select>
+      <label for="botNameInput" data-i18n="企微机器人 @ 显示名称（用于剔除 @前缀）">企微机器人 @ 显示名称（用于剔除 @前缀）</label>
+      <input type="text" id="botNameInput" value="Orca" />
+    </details>
+  </div>
+  </div><!-- /panel-agent -->
+
+  <div class="tab-panel" id="panel-accounts">
+
+  <div class="card" id="accountCard">
+    <div class="row">
+      <strong data-i18n="当前企微账号">当前企微账号</strong>
+      <span class="muted" id="accountCountLabel" data-i18n="单账号模式">单账号模式</span>
+    </div>
+    <label for="accountSelect" data-i18n="切换要查看/配置的企微账号（路由与邮箱各自独立）">切换要查看/配置的企微账号（路由与邮箱各自独立）</label>
+    <select id="accountSelect">
+      <option value="default">default</option>
+    </select>
+    <div class="row" style="margin-top:10px;">
+      <div>
+        <span data-i18n="账号启用状态">账号启用状态</span>
+        <span class="badge-disabled" id="acctDisabledBadge" hidden data-i18n="已停用">已停用</span>
+        <div class="muted" id="acctEnabledHint" data-i18n="停用会断开该账号的企微长连接并保留凭证，可随时重新启用">停用会断开该账号的企微长连接并保留凭证，可随时重新启用</div>
+      </div>
+      <button type="button" id="acctEnabledBtn" data-i18n="停用此账号">停用此账号</button>
+    </div>
+    <div style="margin-top:14px;">
+      <strong data-i18n="当前企微账号绑定">当前企微账号绑定</strong>
+      <div class="muted" style="margin:6px 0;"><span data-i18n="绑定目标：">绑定目标：</span><strong id="pairAccountTarget">—</strong></div>
+      <div class="muted" id="pairAccountState" data-i18n="等待加载账号状态。">等待加载账号状态。</div>
+      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" id="pairBtn" data-i18n="扫码绑定当前企微账号" disabled>扫码绑定当前企微账号</button>
+        <button type="button" id="pairCancelBtn" data-i18n="取消扫码" hidden>取消扫码</button>
+      </div>
+      <div class="qr-box" id="qrBox"></div>
+      <div class="footer-msg" id="pairMsg" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <strong data-i18n="私聊与默认路由">私聊与默认路由</strong>
+      <span class="muted" data-i18n="切换后热生效并写入 config.toml">切换后热生效并写入 config.toml</span>
+    </div>
+
+    <label data-i18n="投递模式">投递模式</label>
+    <div class="mode-grid" id="modeGrid">
+      <label class="mode-card" data-mode="mail">
+        <input type="radio" name="routeMode" value="mail" />
+        <strong data-i18n="📧 异步任务 · Mail">📧 异步任务 · Mail</strong>
+        <span class="d" data-i18n="orchestration send + 邮箱轮询，兼容群协作 / 远程">orchestration send + 邮箱轮询，兼容群协作 / 远程</span>
+      </label>
+      <label class="mode-card" data-mode="direct">
+        <input type="radio" name="routeMode" value="direct" />
+        <strong data-i18n="⚡ 直接对话 · Direct">⚡ 直接对话 · Direct</strong>
+        <span class="d" data-i18n="agent send 直投 + 真终态，仅本机 Bot">agent send 直投 + 真终态，仅本机 Bot</span>
+      </label>
+      <label class="mode-card" data-mode="terminal">
+        <input type="radio" name="routeMode" value="terminal" />
+        <strong data-i18n="🖥️ 终端直连">🖥️ 终端直连</strong>
+        <span class="d" data-i18n="terminal send 投 Orca 终端窗格">terminal send 投 Orca 终端窗格</span>
+      </label>
+    </div>
+
+    <div class="route-preview" id="routePreview"></div>
+
+    <label for="targetSelect" data-i18n="目标 Bot / 群组 / 终端">目标 Bot / 群组 / 终端</label>
+    <select id="targetSelect">
+      <option value="" data-i18n="跟随当前激活终端（active）">跟随当前激活终端（active）</option>
+    </select>
+    <div class="muted" style="margin: 6px 0 0;" data-i18n-html="选 bot:* = ...">
+      选 <code>bot:*</code> = 投递到该 Bot 的 Home Chat（默认、开箱即用）；选 <code>chat:*</code> = 投递到 Orca 群聊房间，需桥接发件身份是该群成员，否则会被 Orca 拒绝。
+    </div>
+    <details id="createBotDetails" style="margin-top:10px;">
+      <summary data-i18n="＋ 新建 Orca Bot">＋ 新建 Orca Bot</summary>
+      <div class="muted" style="margin-top:6px;" data-i18n="创建用于处理企微消息的 Orca Bot，不等于注册企微账号。创建后可自行选择路由或群协作。">创建用于处理企微消息的 Orca Bot，不等于注册企微账号。创建后可自行选择路由或群协作。</div>
+      <label for="newBotNameInput" data-i18n="新 Orca Bot 名称">新 Orca Bot 名称</label>
+      <input type="text" id="newBotNameInput" placeholder="如 wecom-bridge-dev" data-i18n-placeholder="如 wecom-bridge-dev" />
+      <label for="createViaBotSelect" data-i18n="发起创建的 Orca Bot（可自动选择）">发起创建的 Orca Bot（可自动选择）</label>
+      <select id="createViaBotSelect">
+        <option value="" data-i18n="自动选择现有 Orca Bot">自动选择现有 Orca Bot</option>
+      </select>
+      <div class="muted" style="margin:6px 0;" data-i18n="通过现有 Orca Bot 发起创建申请，需要在 Orca 会话中的 Create bot 卡片确认。">通过现有 Orca Bot 发起创建申请，需要在 Orca 会话中的 Create bot 卡片确认。</div>
+      <button type="button" id="createBotBtn" class="primary" data-i18n="请求新建 Orca Bot">请求新建 Orca Bot</button>
+      <div class="footer-msg" id="createBotMsg" aria-live="polite"></div>
+    </details>
+    <label for="fromInput" data-i18n="编排发件身份（orchestration_from，可用可写）">编排发件身份（orchestration_from，可用可写）</label>
+    <input type="text" id="fromInput" list="fromSuggest" placeholder="自动创建并固定 wecom-bridge；投递群聊时填群成员句柄" data-i18n-placeholder="自动创建并固定 wecom-bridge；投递群聊时填群成员句柄" />
+    <div class="muted" id="fromHint" style="display:none; margin-top:4px;" data-i18n="仅 Mail 模式使用；Direct / 终端直连不需要编排邮件身份（已置灰，值仍保留）。">仅 Mail 模式使用；Direct / 终端直连不需要编排邮件身份（已置灰，值仍保留）。</div>
+    <datalist id="fromSuggest"></datalist>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary data-i18n="新增企微接入账号">新增企微接入账号</summary>
+      <div class="muted" style="margin-top:6px;" data-i18n="新增账号必须通过企业微信扫码绑定，可选择独立 Orca Bot 路由；不会覆盖已有账号。扫码成功后才能新增。">
+        新增账号必须通过企业微信扫码绑定，可选择独立 Orca Bot 路由；不会覆盖已有账号。扫码成功后才能新增。
+      </div>
+      <label for="newAcctId" data-i18n="账号 ID（英文/数字/下划线/短横线，如 dev、ops）">账号 ID（英文/数字/下划线/短横线，如 dev、ops）</label>
+      <input type="text" id="newAcctId" placeholder="如 ops" data-i18n-placeholder="如 ops" />
+      <label for="newAcctBotName" data-i18n="企微机器人 @ 显示名称（可选）">企微机器人 @ 显示名称（可选）</label>
+      <input type="text" id="newAcctBotName" placeholder="如 OpsBot" data-i18n-placeholder="如 OpsBot" />
+      <label for="newAcctTarget" data-i18n="初始 Orca 路由（建议使用独立 bot:<名称>）">初始 Orca 路由（建议使用独立 bot:&lt;名称&gt;）</label>
+      <input type="text" id="newAcctTarget" list="newAcctTargetSuggest" placeholder="如 bot:wecom-bridge-ops" data-i18n-placeholder="如 bot:wecom-bridge-ops" />
+      <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" id="newAcctPairBtn" data-i18n="扫码获取新企微机器人凭证">扫码获取新企微机器人凭证</button>
+        <button type="button" id="newAcctPairCancelBtn" data-i18n="取消扫码" hidden>取消扫码</button>
+      </div>
+      <datalist id="newAcctTargetSuggest"></datalist>
+      <div class="qr-box" id="newAcctQrBox"></div>
+      <div class="footer-msg" id="newAcctPairMsg"></div>
+      <div style="margin-top:10px;">
+        <button type="button" id="addAcctBtn" class="primary" disabled data-i18n="新增企微账号">新增企微账号</button>
+      </div>
+      <div class="footer-msg" id="addAcctMsg"></div>
+    </details>
+  </div>
+
+  </div><!-- /panel-accounts -->
+
+  <div class="tab-panel" id="panel-groups">
+
+  <div class="card">
+    <div class="row">
+      <strong data-i18n="群协作一键配置">群协作一键配置</strong>
+      <span class="muted" data-i18n="写入 SOUL、切换默认路由并启用群协作">写入 SOUL、切换默认路由并启用群协作</span>
+    </div>
+    <div class="muted" style="margin:6px 0;"><span data-i18n="当前企微账号：">当前企微账号：</span><strong id="groupAccountTarget">—</strong></div>
+    <label for="relayBotSelect" data-i18n="转发 Bot（收到企微消息后 @ 群成员协作）">转发 Bot（收到企微消息后 @ 群成员协作）</label>
+    <select id="relayBotSelect">
+      <option value="" data-i18n="选择 Bot…">选择 Bot…</option>
+    </select>
+    <label for="groupSelect" data-i18n="目标群组（用于写 SOUL）">目标群组（用于写 SOUL）</label>
+    <select id="groupSelect">
+      <option value="" data-i18n="手动填写群名">手动填写群名</option>
+    </select>
+    <input type="text" id="groupNameInput" placeholder="群名，如 Develop" data-i18n-placeholder="群名，如 Develop" />
+    <div class="muted" style="margin: 8px 0 10px;" data-i18n-html="一键写入该 Bot 的 SOUL">
+      一键写入该 Bot 的 SOUL（动态 @ 群成员协作）并把桥接默认目标切到它。若它还没进目标群，需到 Orca 界面拖一次（一次性）。
+    </div>
+    <div class="muted" style="margin: 8px 0;" data-i18n="群协作使用已有 Orca Bot。需要创建请前往账号与路由。">群协作使用已有 Orca Bot。需要创建请前往账号与路由。</div>
+    <button type="button" id="setupBtn" class="primary" data-i18n="写 SOUL 并切换路由" disabled>写 SOUL 并切换路由</button>
+    <button type="button" id="openCreateBotBtn" style="margin-left:6px" data-i18n="前往账号与路由">前往账号与路由</button>
+    <div class="footer-msg" id="setupMsg"></div>
+  </div>
+
+  </div><!-- /panel-groups -->
+
+  <div class="tab-panel" id="panel-sessions">
+    <div class="card">
+      <div class="row">
+        <strong data-i18n="会话记录（sessionKey ↔ Orca 会话绑定）">会话记录（sessionKey ↔ Orca 会话绑定）</strong>
+        <button type="button" id="sessionsRefreshBtn" data-i18n="刷新会话">刷新会话</button>
+      </div>
+      <div class="muted" style="margin:6px 0 8px;" data-i18n="展示桥接侧维护的会话与绑定的 Orca 会话 ID、Bot 别名、轮次数与最近更新时间。">展示桥接侧维护的会话与绑定的 Orca 会话 ID、Bot 别名、轮次数与最近更新时间。</div>
+      <div id="sessionsList" class="sessions-list"></div>
+    </div>
+  </div><!-- /panel-sessions -->
+
+  <div class="tab-panel" id="panel-tasks">
+    <div class="card">
+      <div class="row">
+        <strong data-i18n="任务中心">任务中心</strong>
+        <button type="button" id="tasksReload" data-i18n="刷新">刷新</button>
+      </div>
+      <form id="taskSearch" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0">
+        <input id="taskNumber" type="number" min="1" placeholder="#" aria-label="Task ID" style="max-width:120px">
+        <select id="taskFilter" aria-label="Status" style="max-width:170px"></select>
+        <button class="primary" type="submit" data-i18n="查询任务">查询任务</button>
+      </form>
+      <div id="taskResults" aria-live="polite"></div>
+      <div class="row" style="margin-top:12px">
+        <button type="button" id="tasksPrev" data-i18n="上一页">上一页</button>
+        <span class="muted" id="tasksPage"></span>
+        <button type="button" id="tasksNext" data-i18n="下一页">下一页</button>
+      </div>
+    </div>
+  </div>
+  <div class="tab-panel" id="panel-stats">
+    <div class="card">
+      <div class="row">
+        <strong data-i18n="任务统计与处理流程">任务统计与处理流程</strong>
+        <button type="button" id="statsRefreshBtn" data-i18n="刷新">刷新</button>
+      </div>
+      <div class="muted" style="margin:6px 0 8px;" data-i18n="实时聚合自 bridge.db：轮次、趋势、时延、回传路由与任务处理管线。">实时聚合自 bridge.db：轮次、趋势、时延、回传路由与任务处理管线。</div>
+      <div id="statCards" style="display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px;"></div>
+    </div>
+    <div class="card">
+      <strong data-i18n="当前账号 · 最近 20 条任务">当前账号 · 最近 20 条任务</strong>
+      <p class="muted" data-i18n="在原企微会话发送 /tasks 查看个人任务。/resume 编号 按当前设置恢复未提交任务，/resend 编号 仅重发已有结果。">在原企微会话发送 /tasks 查看个人任务。/resume 编号 按当前设置恢复未提交任务，/resend 编号 仅重发已有结果。</p>
+      <div id="taskHistory" class="doctor-list" style="max-height:280px;overflow:auto" aria-live="polite"></div>
+    </div>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px;">
+        <strong data-i18n="近 7 天消息趋势">近 7 天消息趋势</strong>
+        <span style="display:flex; gap:16px; font-size:12px; color:var(--muted);">
+          <span style="display:flex; align-items:center; gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--accent);display:inline-block;"></span><span data-i18n="接收（企微用户）">接收（企微用户）</span></span>
+          <span style="display:flex; align-items:center; gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--ok,#34d399);display:inline-block;"></span><span data-i18n="回复（回传企微）">回复（回传企微）</span></span>
+        </span>
+      </div>
+      <div id="statsTrend" style="margin-top:10px;"></div>
+    </div>
+    <div class="card">
+      <strong data-i18n="任务处理流程">任务处理流程</strong>
+      <div id="statsFlow" style="margin-top:10px;"></div>
+    </div>
+    <div class="card">
+      <strong data-i18n="最近取消 / 异常回传">最近取消 / 异常回传</strong>
+      <div id="statsCanceled" style="margin-top:10px;"></div>
+    </div>
+  </div><!-- /panel-stats -->
+
+  <div class="footer-msg" id="footerMsg"></div>
+
+  <script>
+    // ===== i18n：优先跟随 Orca 界面语言，回退系统语言，自动切换中英文 =====
+    // 中文为默认（字典缺失时回退中文原文），英文通过 EN 映射覆盖。
+    const EN = {
+      "任务中心":"Tasks", "查询任务":"Search", "上一页":"Previous", "下一页":"Next",
+      "当前账号 · 最近 20 条任务": "Current account · 20 latest tasks",
+      "以下设置仅对当前账号生效。本机直投输出根目录只自动授权专属会话子目录，不授权整个根目录。": "These settings apply to this account. Local direct output authorizes only its scoped conversation folder, not the shared root.",
+      "在原企微会话发送 /tasks 查看个人任务。/resume 编号 按当前设置恢复未提交任务，/resend 编号 仅重发已有结果。": "Use /tasks in the original chat. /resume ID uses current settings for unsubmitted work. /resend ID sends existing results only.",
+      "企业微信 Bridge": "WeCom Bridge",
+      "刷新": "Refresh",
+      "保存设置": "Save",
+      "当前企微账号": "WeCom account",
+      "单账号模式": "Single account",
+      "多账号隔离（{n} 个账号）": "Multi-account isolation ({n} accounts)",
+      "1 个账号": "1 account",
+      "切换要查看/配置的企微账号（路由与邮箱各自独立）": "Switch the WeCom account to view/configure (routing & mailbox are isolated)",
+      "检测中...": "Checking...",
+      "正在连接本机 wecom-orca-bridge 管理 API": "Connecting to the local wecom-orca-bridge admin API",
+      "管理企微账号": "Manage WeCom accounts",
+      "当前企微账号绑定": "Current WeCom account binding",
+      "绑定目标：": "Binding target: ",
+      "当前企微账号：": "Current WeCom account: ",
+      "等待加载账号状态。": "Waiting for account status.",
+      "扫码绑定当前企微账号": "Scan to bind current WeCom account",
+      "重新绑定当前企微账号": "Rebind current WeCom account",
+      "确认重新绑定": "Confirm rebind",
+      "取消扫码": "Cancel QR scan",
+      "请先完成或取消当前扫码。": "Complete or cancel the current QR scan first.",
+      "请先完成新企微机器人扫码。": "Finish scanning new WeCom robot credentials first.",
+      "已配置企微凭证；重新绑定会替换凭证并重新连接。": "WeCom credentials are configured. Rebinding replaces them and reconnects.",
+      "尚未绑定企微凭证。": "No WeCom credentials bound yet.",
+      "账号已停用，请先启用再绑定。": "Account is disabled. Enable it before binding.",
+      "请先加载并确认当前启用的企微账号。": "Load and confirm the current enabled WeCom account first.",
+      "再次点击确认：扫码成功后将替换账号 {acct} 的现有企微凭证并重新连接。": "Click again to confirm: a successful scan replaces existing credentials for account {acct} and reconnects.",
+      "已取消扫码，未提交凭证。": "QR scan canceled. No credentials were applied.",
+      "正在为账号 {acct} 提交凭证，请勿切换账号。": "Applying credentials to account {acct}. Do not switch accounts.",
+      "当前账号已变更，已停止绑定；请重新发起。": "Account changed. Binding stopped; start again.",
+      "写 SOUL 并切换路由": "Write SOUL and switch route",
+      "确认写入 SOUL 并切换路由": "Confirm SOUL and route changes",
+      "请选择或输入目标群名。": "Select or enter a target group.",
+      "再次点击确认：将为账号 {acct} 写入 {bot} 的 SOUL，默认路由切到该 Bot（Mail 模式），并启用群协作。目标群：{group}。": "Click again to confirm: write {bot}'s SOUL for account {acct}, switch its default route to that Bot (Mail mode) and enable group collaboration. Group: {group}.",
+      "扫码绑定": "Scan to bind",
+      "私聊与默认路由": "Direct chat & default route",
+      "切换后热生效并写入 config.toml": "Hot-applied and written to config.toml",
+      "目标 Bot / 群组 / 终端": "Target Bot / group / terminal",
+      "跟随当前激活终端（active）": "Follow active terminal",
+      "编排发件身份（orchestration_from，可用可写）": "Sender identity (orchestration_from)",
+      "自动创建并固定 wecom-bridge；投递群聊时填群成员句柄": "Auto-create/pin wecom-bridge; use a group member handle for group delivery",
+      "＋ 新建 Orca Bot": "+ New Orca Bot",
+      "创建用于处理企微消息的 Orca Bot，不等于注册企微账号。创建后可自行选择路由或群协作。": "Create an Orca Bot to handle WeCom messages. This does not register a WeCom account. Select it for routing or group collaboration after creation.",
+      "新 Orca Bot 名称": "New Orca Bot name",
+      "发起创建的 Orca Bot（可自动选择）": "Orca Bot proposing creation (auto-select available)",
+      "自动选择现有 Orca Bot": "Auto-select existing Orca Bot",
+      "通过现有 Orca Bot 发起创建申请，需要在 Orca 会话中的 Create bot 卡片确认。": "An existing Orca Bot proposes the creation. Confirm the Create bot card in its Orca chat.",
+      "请求新建 Orca Bot": "Request Orca Bot creation",
+      "群协作使用已有 Orca Bot。需要创建请前往账号与路由。": "Group collaboration uses an existing Orca Bot. To create one, go to Accounts & Routing.",
+      "前往账号与路由": "Go to Accounts & Routing",
+      "Bot 名称只允许字母、数字、点、短横线、下划线。": "Bot names may contain letters, numbers, dots, hyphens and underscores only.",
+      "已存在同名 Orca Bot，可直接在路由或群协作中选择。": "An Orca Bot with this name already exists. Select it for routing or group collaboration.",
+      "没有可发起申请的 Orca Bot，请先在 Orca 中创建一个。": "No Orca Bot can propose creation. First create an Orca Bot in Orca.",
+      "无法刷新 Orca Bot 列表，请刷新后重试。": "Couldn't refresh the Orca Bot list. Refresh and try again.",
+      "所选 Orca Bot 已不可用，请重新选择。": "The selected Orca Bot is no longer available. Select another.",
+      "负责接收企业微信桥接投递的消息，处理用户请求并返回结果。": "Handle user messages delivered by the WeCom bridge and return results.",
+      "创建申请已发出。请在 Orca 会话中点击 Create bot 卡片确认，等待目标列表自动刷新。": "Creation requested. Confirm the Create bot card in Orca and wait for the target list to refresh.",
+      "等待超时，未检测到新 Orca Bot。请在 Orca 完成确认后刷新目标列表。": "Timed out waiting for the new Orca Bot. Confirm creation in Orca, then refresh the target list.",
+      "Orca Bot 已创建：{name}。可在目标路由中选择并保存，也可用于群协作。": "Orca Bot created: {name}. Select and save it as a routing target, or use it for group collaboration.",
+      "群协作一键配置": "One-click group collaboration",
+      "写入 SOUL、切换默认路由并启用群协作": "Write SOUL, switch default route and enable group collaboration",
+      "转发 Bot（收到企微消息后 @ 群成员协作）": "Relay Bot (mentions group members on WeCom messages)",
+      "选择 Bot…": "Select Bot…",
+      "目标群组（用于写 SOUL）": "Target group (for SOUL)",
+      "手动填写群名": "Enter group name manually",
+      "群名，如 Develop": "Group name, e.g. Develop",
+      "新 Bot 名称（新建转发 Bot 用，可建多个）": "New Bot name (create multiple relay bots)",
+      "如 wecom-bridge-dev": "e.g. wecom-bridge-dev",
+      "一键配置": "Configure",
+      "新建 Bot": "New Bot",
+      "仅群聊 @ 机器人响应": "Group chats require @mention",
+      "开启后群聊内需 @机器人 才触发 Orca 执行": "When on, Orca only runs when @mentioned in groups",
+      "新增企微接入账号": "Add WeCom connection account",
+      "账号 ID（英文/数字/下划线/短横线，如 dev、ops）": "Account ID (letters/digits/_/-, e.g. dev, ops)",
+      "如 ops": "e.g. ops",
+      "企微机器人 @ 显示名称（可选）": "WeCom robot @ display name (optional)",
+      "如 OpsBot": "e.g. OpsBot",
+      "初始 Orca 路由（建议使用独立 bot:<名称>）": "Initial Orca routing target (a dedicated bot:<name> recommended)",
+      "如 bot:wecom-bridge-ops": "e.g. bot:wecom-bridge-ops",
+      "扫码获取新企微机器人凭证": "Scan for new WeCom robot credentials",
+      "新增企微账号": "Add account",
+      "高级设置": "Advanced",
+      "群聊会话隔离": "Group session isolation",
+      "企微机器人 @ 显示名称（用于剔除 @前缀）": "WeCom robot @ display name (used to strip the @ prefix)",
+      "未连接到桥接服务": "Not connected to the bridge",
+      "请先启动 wecom-orca-bridge": "Start wecom-orca-bridge first",
+      "隔离提示：": "Isolation: ",
+      "在线": "online",
+      "重连中": "reconnecting",
+      "回调": "callback",
+      "离线": "offline",
+      "已停用": "Disabled",
+      "停用此账号": "Disable this account",
+      "启用此账号": "Enable this account",
+      "账号启用状态": "Account status",
+      "停用会断开该账号的企微长连接并保留凭证，可随时重新启用": "Disabling disconnects this account's WeCom connection and keeps its credentials; you can re-enable it anytime.",
+      "确认停用？": "Confirm disable?",
+      "再次点击「确认停用？」将停用账号 {acct}（断开企微连接，保留凭证，可随时重新启用）。": "Click \"Confirm disable?\" again to disable {acct} (closes WeCom connection, keeps credentials).",
+      "正在切换账号启用状态...": "Updating account status...",
+      "切换账号启用状态失败：": "Failed to update account status: ",
+      "该账号已停用，重新启用后才会连接企微": "This account is disabled; enable it again to connect to WeCom.",
+      "已连接": "connected",
+      "仅回调模式": "callback-only",
+      "未配置": "unset",
+      "新凭证 ": "new credentials ",
+      "待重启生效": "pending restart",
+      "邮箱: ": "mailbox: ",
+      "后端: ": "backend: ",
+      "群成员会话: ": "group member session: ",
+      "Orca 群组 / 会话（orchestration）": "Orca groups / sessions (orchestration)",
+      "已创建的 Orca Bots（orchestration）": "Orca Bots (orchestration)",
+      "终端窗格（cli_terminal）": "Terminals (cli_terminal)",
+      "（当前配置）": " (current)",
+      "正在同步状态...": "Syncing…",
+      "状态已刷新。": "Refreshed.",
+      "刷新失败：": "Refresh failed: ",
+      "正在保存...": "Saving…",
+      "已保存至 {path} 并热生效。": "Saved to {path} and hot-applied.",
+      "已按「{mode}」模式同步 {bot} 的 SOUL 协作约定。": "SOUL conventions of {bot} synced for the \"{mode}\" mode.",
+      "SOUL 同步跳过：": "SOUL sync skipped: ",
+      "SOUL 同步失败：": "SOUL sync failed: ",
+      "保存失败：": "Save failed: ",
+      "未知错误": "unknown error",
+      "请先选择一个转发 Bot。": "Select a relay Bot first.",
+      "正在配置...": "Configuring…",
+      "已配置 [{acct}]：SOUL → {soul}；默认目标 → {tgt}。": "Configured [{acct}]: SOUL → {soul}; default target → {tgt}.",
+      "待办：{steps}": "To-do: {steps}",
+      "配置失败：": "Config failed: ",
+      "配置异常：": "Config error: ",
+      "请先填写新 Bot 名称。": "Enter the new Bot name first.",
+      "创建请求异常：": "Create request error: ",
+      "创建失败：": "Create failed: ",
+      "正在请求现有 Bot 提议创建 ": "Asking an existing Bot to propose creating ",
+      "检测到创建完成后会自动写 SOUL（群名：": "Once created, SOUL will be written (group: ",
+      "目标": "target",
+      "）并切为默认目标...": ") and set as default…",
+      "等待超时：未检测到新 Bot。请确认已在 Orca 点「Create bot」卡片后，手动点「一键配置」。": "Timed out: no new Bot detected. Confirm the Orca 'Create bot' card, then click 'Configure' manually.",
+      "已完成：新 Bot「": "Done: new Bot \"",
+      "」已设为账号 [": "\" is now the default target of account [",
+      "] 的默认目标，SOUL 已写入群名「": "], SOUL written for group \"",
+      "」。记得去 Orca 把它拖进群（一次性）。": "\". Remember to drag it into the group in Orca (one-time).",
+      "Bot 已创建，但自动配置失败：": "Bot created, but auto-config failed: ",
+      "（可手动点「一键配置」）": " (click 'Configure' manually)",
+      "正在请求二维码...": "Requesting QR code…",
+      "请求二维码异常：": "QR request error: ",
+      "生成二维码失败": "Failed to generate QR code",
+      "企业微信绑定二维码": "WeCom binding QR code",
+      "企业微信新 Bot 扫码二维码": "WeCom new Bot QR code",
+      "请用企业微信扫码确认（将绑定到账号 ": "Scan with WeCom to confirm (bind to account ",
+      "当前所选": "current selection",
+      "）...": ")…",
+      "请用企业微信扫码确认（仅暂存新凭证，不会覆盖现有账号）...": "Scan with WeCom to confirm (stages new credentials only, existing account is untouched)…",
+      "轮询超时，请重新点击扫码绑定。": "Timed out. Click 'Scan to bind' again.",
+      "轮询超时，请重新点击「扫码获取新企微机器人凭证」。": "Timed out. Click 'Scan for new WeCom robot credentials' again.",
+      "已扫码，请在手机点击确认...": "Scanned. Confirm on your phone…",
+      "写入失败": "write failed",
+      "扫码成功": "Scan succeeded",
+      "，凭证已暂存且未覆盖现有账号。请填写上方账号 ID 后点击「新增企微账号」完成添加。": ", credentials staged (existing account untouched). Fill in the account ID above, then click 'Add account'.",
+      "二维码已过期，请重试。": "QR code expired. Try again.",
+      "绑定失败": "binding failed",
+      "查询扫码状态异常：": "QR status check error: ",
+      "请先填写账号 ID（如 ops）。": "Enter an account ID first (e.g. ops).",
+      "正在新增企微账号...": "Adding account…",
+      "添加失败：": "Add failed: ",
+      "添加异常：": "Add error: ",
+      "per_user（每人独立上下文）": "per_user (separate context per user)",
+      "shared_room（整群共享上下文）": "shared_room (shared context across the group)",
+      "选 bot:* = ...": "Choose <code>bot:*</code> = deliver to that Bot's Home Chat (default, out of the box); choose <code>chat:*</code> = deliver to an Orca group room, where the bridge's sender must be a group member or Orca will reject it.",
+      "一键写入该 Bot 的 SOUL": "One-click writes that Bot's SOUL (dynamically @-mentions group members) and switches the bridge's default target to it. If it hasn't joined the target group yet, drag it in once from the Orca UI.",
+      "新增账号必须通过企业微信扫码绑定，可选择独立 Orca Bot 路由；不会覆盖已有账号。扫码成功后才能新增。": "Scan with WeCom to bind a new account before adding it. An independent Orca Bot route is optional; existing accounts are untouched.",
+      "重连: ": "Reconnects: ",
+      " 次": "",
+      "检测到同凭证在别处连接被顶替（disconnected_event），请检查是否有其他机器/进程使用相同 BotID。": "Detected duplicate login with the same credentials (disconnected_event). Check if another machine or process uses the same BotID.",
+      "最近断线：": "Last disconnect: ",
+      "切换账号启用状态失败：": "Failed to switch account state: ",
+      "托管服务与自检": "Managed Sidecar & Doctor",
+      "正在检测本机桥接运行时...": "Checking local bridge runtime...",
+      "自动拉起": "Auto-start",
+      "启动桥接": "Start Bridge",
+      "下载并安装": "Download & Install",
+      "一键自检": "Run Doctor",
+      "重启": "Restart",
+      "停止": "Stop",
+      "确认停止？": "Confirm Stop?",
+      "复制脱敏诊断": "Copy Diagnostics",
+      "托管运行中": "Managed",
+      "已附着运行": "Attached",
+      "未运行": "Stopped",
+      "缺少二进制": "Binary Missing",
+      "缺少配置": "Config Missing",
+      "正在启动桥接服务...": "Starting bridge service...",
+      "正在下载并校验 SHA256...": "Downloading & verifying SHA256...",
+      "正在运行自检...": "Running doctor checks...",
+      "正在重启桥接服务...": "Restarting bridge service...",
+      "正在优雅停止桥接服务...": "Stopping bridge gracefully...",
+      "脱敏诊断报告已复制到剪贴板。": "Redacted diagnostics copied to clipboard.",
+      "再次点击「确认停止？」将优雅停止桥接服务。": "Click 'Confirm Stop?' again to gracefully stop the bridge.",
+      "复制初始化命令": "Copy Setup Command",
+      "已复制初始化命令，请在终端运行以生成 config.toml：": "Setup command copied. Run it in your terminal to create config.toml: ",
+      "概览": "Overview",
+      "规则": "Rules",
+      "Agent 与触发": "Agent & Trigger",
+      "账号与路由": "Accounts & Routing",
+      "群协作": "Groups",
+      "会话记录": "Sessions",
+      "会话记录（sessionKey ↔ Orca 会话绑定）": "Sessions (sessionKey ↔ Orca session binding)",
+      "刷新会话": "Refresh sessions",
+      "展示桥接侧维护的会话与绑定的 Orca 会话 ID、Bot 别名、轮次数与最近更新时间。": "Shows bridge-side sessions with their bound Orca session IDs, bot aliases, turn counts and last-updated times.",
+      "暂无会话记录。": "No sessions yet.",
+      "加载会话失败：": "Failed to load sessions: ",
+      "统计": "Stats",
+      "任务统计与处理流程": "Task stats & processing flow",
+      "实时聚合自 bridge.db：轮次、趋势、时延、回传路由与任务处理管线。": "Aggregated live from bridge.db: turns, trends, latency, reply routes and the processing pipeline.",
+      "刷新": "Refresh",
+      "近 7 天消息趋势": "Message trend (last 7 days)",
+      "最近取消 / 异常回传": "Recent canceled / abnormal replies",
+      "任务处理流程": "Processing flow",
+      "接收（企微用户）": "Received (WeCom users)",
+      "回复（回传企微）": "Replied (back to WeCom)",
+      "总处理轮次": "Total turns",
+      "{n} 个会话": "{n} sessions",
+      "近 24h 轮次": "Turns (24h)",
+      "窗口内新进消息": "New messages in window",
+      "回传送达": "Replies delivered",
+      "已送达企微的回复条数": "Replies delivered back to WeCom",
+      "取消 · 中断": "Canceled · interrupted",
+      "{a} 条路由中被中断": "{a} routes total, interrupted ones",
+      "回传成功率": "Reply success rate",
+      "近七天接收与回复柱状图": "Received vs replied bar chart (last 7 days)",
+      "Mail 群协作": "Mail group collab",
+      "Direct 直连": "Direct",
+      "终端直连": "Terminal",
+      "当前": "current",
+      "orchestration send → Home Chat": "orchestration send → Home Chat",
+      "agent send 直投": "agent send direct",
+      "terminal send / read": "terminal send / read",
+      "企微消息接收": "WeCom messages received",
+      "累计 {n} 条 · 重复过滤 {d} 条": "{n} total · {d} deduped",
+      "会话路由": "Session routing",
+      "{n} 个会话 · 触发 {g} · 隔离 {i}": "{n} sessions · trigger {g} · isolation {i}",
+      "仅 @": "mention only",
+      "所有消息": "all messages",
+      "共享房间": "shared room",
+      "按用户隔离": "per user",
+      "投递 Orca（按面板选择的投递模式）": "Deliver to Orca (per panel delivery mode)",
+      "Bot 处理": "Bot processing",
+      "累计 {n} 轮 · 执行中 {f}": "{n} turns · {f} in flight",
+      "成功回传": "Delivered replies",
+      "取消 / 异常": "Canceled / abnormal",
+      "企微用户收到答复": "WeCom user receives answer",
+      "按发起会话原路返回（私聊 / 群）": "Returned to the originating chat (direct / group)",
+      "已取消": "Canceled",
+      "暂无取消记录": "No cancellations",
+      "暂无统计数据": "No stats yet",
+      "加载统计失败：": "Failed to load stats: ",
+      " 轮": " turns",
+      "遗留 open-run": "Open runs",
+      "系统提示词（System Prompt）": "System Prompt",
+      "这里只放角色与行为规范；大段业务资料请放「上下文 / 规范目录」。": "Keep this to role & behavior rules; put bulk business material in the context/rules directory.",
+      "多行 Markdown，留空则使用内置默认": "Multi-line Markdown; leave empty for the built-in default",
+      "上下文 / 规范目录": "Context / rules directory",
+      "支持 ~ 和相对工作区路径；仅会话首次同步时注入解析后的目录路径与 Markdown 规则文件清单。": "Supports ~ and workspace-relative paths; only the resolved directory + Markdown rule file list is injected on first sync.",
+      "回复与提示词": "Reply & prompt",
+      "注入桥接指令块（[WECOM_BRIDGE] 等）": "Inject bridge directives ([WECOM_BRIDGE] etc.)",
+      "会话内直答、忽略 botRequest JSON、不发 orchestration reply、产物目录": "Answer in-session, ignore botRequest JSON, no orchestration reply, output dir",
+      "解析追问建议（<followups>）": "Parse follow-up suggestions (<followups>)",
+      "提取回复末尾的追问并降级为「你可以继续问」文本列表": "Extract trailing follow-ups and downgrade to a 'You can keep asking' text list",
+      "聚合多条 assistant 输出": "Aggregate multiple assistant outputs",
+      "群协作 / 分步汇报时聚合本轮多条回复，而非只取末条": "Aggregate multiple replies in one turn (group collab / step reports) instead of only the last",
+      "群协作（群可见）": "Group collaboration (visible in group)",
+      "群协作已开启：仅群聊请求会提示 Bot 在指定群中协作，协作过程在群内可见。": "Group collab ON: this Bot is a group member; on receipt it creates a one-shot group automation to @ members, so collaboration is visible in the group.",
+      "群协作未开启：该 Bot 是群成员，但会通过 agent mail 私聊协作，群墙不可见。如需群内可见，打开「Agent 与触发」页的「群协作（群可见）」开关。": "Group collab OFF: this Bot is a group member but collaborates via private agent mail, invisible on the group wall. To make it visible, enable 'Group collaboration (visible in group)' on the 'Agent & triggers' page.",
+      "仅对群聊请求提示 Bot 在指定 Orca 群协作。私聊不启用。": "Request Orca group collaboration only for group messages. Private chats are excluded.",
+      "历史上下文条数": "History context messages",
+      "单条历史字符上限": "Max chars per history message",
+      "任务超时（毫秒）": "Task timeout (ms)",
+      "安全档位": "Safety mode",
+      "自动执行（默认）": "Auto execute (default)",
+      "只读提示（非沙箱）": "Read-only hint (not a sandbox)",
+      "需确认模式": "Confirm before run",
+      "只读仅提示 Agent 不写文件，实际权限由 Orca 与 Agent 决定；confirm 执行前发确认卡。": "Read-only only hints the agent not to write; actual permissions come from Orca and the agent. Confirm sends an approval card first.",
+      "回信通道": "Reply transport",
+      "直连（agent send 直投 + 真终态）": "Direct (agent send + real terminal state)",
+      "邮件（orchestration send + inbox 轮询）": "Mail (orchestration send + inbox polling)",
+      "直连仅本机 Bot 生效，远程 / 非 Bot 目标自动回退邮件。": "Direct only works on local bots; remote / non-bot targets fall back to mail.",
+      "产物输出目录": "Output directory",
+      "文件回传权限": "File delivery permissions",
+      "重新读取（放弃未保存编辑）": "Reload (discard unsaved edits)",
+      "空本地白名单仅允许本会话附件与安全专属产物目录，不允许任意文件。可显式授权可信目录；敏感文件、系统路径和大小检查仍生效。": "An empty local allowlist permits only the conversation's attachments and safe scoped outputs, not arbitrary files. Explicitly authorize trusted folders; sensitive paths and size checks still apply.",
+      "全局本地附加允许目录（每行一个绝对路径）": "Global extra local directories (one absolute path per line)",
+      "全局远程允许目录（每行一个 POSIX 绝对子目录，空列表禁止远程文件）": "Global remote allowed directories (one absolute POSIX subdirectory per line; empty blocks remote files)",
+      "保存全局目录权限": "Save global file permissions",
+      "账号本地权限覆盖": "Account local permission overrides",
+      "继承全局目录": "Inherit global directories",
+      "使用独立目录列表（替换全局，空列表仅会话）": "Override global list (empty = conversation only)",
+      "保存账号目录权限": "Save account file permissions",
+      "远程主机目录权限覆盖": "Remote host permission overrides",
+      "Orca 目标 @ 后的远程主机标识": "Host identifier after @ in the Orca target",
+      "使用独立目录列表（替换全局，空列表禁止远程文件）": "Override global list (empty = no remote files)",
+      "保存主机目录权限": "Save host file permissions",
+      "文件目录权限独立保存；只有安全重启 Bridge 后生效，不会自动重启。": "File permissions are saved separately and apply only after a safe Bridge restart. No automatic restart.",
+      "会话与路由": "Session & routing",
+      "投递模式": "Delivery mode",
+      "投递模式（Mail / Direct / 终端直连）请在「账号与路由」页配置。": "Delivery mode (Mail / Direct / Terminal) is configured on the 'Account & routing' page.",
+      "📧 异步任务 · Mail": "📧 Mail mode",
+      "⚡ 直接对话 · Direct": "⚡ Direct mode",
+      "🖥️ 终端直连": "🖥️ Terminal",
+      "orchestration send + 邮箱轮询，兼容群协作 / 远程": "orchestration send + mailbox polling, group-collab / remote friendly",
+      "agent send 直投 + 真终态，仅本机 Bot": "agent send direct + real terminal state, local bots only",
+      "terminal send 投 Orca 终端窗格": "terminal send into an Orca terminal pane",
+      "Orca 群组 / 会话（⚠️ 直投会被 Orca 拒绝，仅供查看）": "Orca groups / sessions (⚠️ direct sends are rejected by Orca, view only)",
+      "跟随当前激活终端（active）（当前配置）": "Follow active terminal (current config)",
+      "仅 Mail 模式使用；Direct / 终端直连不需要编排邮件身份（已置灰，值仍保留）。": "Only used in Mail mode; Direct / Terminal modes don't need an orchestration sender identity (grayed out, value preserved).",
+      "已创建的 Orca Bots（Home Chat）": "Created Orca Bots (Home Chat)",
+      "终端窗格（cli_terminal）": "Terminal panes (cli_terminal)"
+    };
+
+    // 优先读 Orca 界面语言（window.orca.locale，BCP-47 tag，如 "en"/"zh-CN"）；
+    // 浏览器直连调试、或旧版 Orca 未暴露该字段、或 Orca 语言设为 "system" 时，回退到系统语言。
+    // 注意：Orca 插件运行时在宿主 hello 消息到达前，window.orca.locale 会回退为 navigator.language，
+    // hello 异步到达后才变成 Orca 界面语言，因此语言必须是可重新同步的动态状态。
+    function resolveLocale() {
+      const orcaHost = window.orca;
+      if (orcaHost && typeof orcaHost.locale === "string" && orcaHost.locale && orcaHost.locale !== "system") {
+        return orcaHost.locale.toLowerCase();
+      }
+      return String(navigator.language || navigator.userLanguage || "zh-CN").toLowerCase();
+    }
+    let lang = resolveLocale();
+    let isEnglish = lang.startsWith("en");
+    function t(zh) {
+      if (isEnglish && Object.prototype.hasOwnProperty.call(EN, zh)) return EN[zh];
+      return zh;
+    }
+
+    function applyStaticI18n() {
+      document.documentElement.lang = isEnglish ? "en" : "zh-CN";
+      document.title = t("企业微信 Bridge");
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (key) el.textContent = t(key);
+      });
+      document.querySelectorAll("[data-i18n-html]").forEach(el => {
+        const key = el.getAttribute("data-i18n-html");
+        if (key) el.innerHTML = t(key);
+      });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+        const key = el.getAttribute("data-i18n-placeholder");
+        if (key) el.setAttribute("placeholder", t(key));
+      });
+    }
+
+    const params = new URLSearchParams(location.search);
+    const directUrl = params.get("admin_url") || "";
+    const directToken = params.get("token") || "";
+    let pollTimer = null;
+    let createPollTimer = null;
+    let pairSeq = 0;
+    let pairState = null;
+    let pendingPairAccount = "";
+    let pendingGroupKey = "";
+    let groupSetupInFlight = false;
+    let refreshSeq = 0;
+    let createSeq = 0;
+    let stagedNewAcctBotId = "";
+    let newAccountAdding = false;
+    let currentBackend = "";
+    let currentMode = "";
+    let groupRelayBots = new Set();
+    let selectedAccount = "";
+    let selectedAccountDisabled = false;
+    let formDirty = false;
+    let hasLoadedOnce = false;
+    let lastStatus = null;
+    let lastTargets = null;
+    let lastSidecar = null;
+    let lastMetrics = null;
+    let lastDoctor = null;
+
+    async function invoke(action, payload) {
+      if (window.orca && window.orca.plugin && typeof window.orca.plugin.request === "function") {
+        const input = payload === undefined ? { action } : { action, payload };
+        return window.orca.plugin.request('wecom:action', input);
+      }
+      if (directUrl && directToken) {
+        const clean = directUrl.replace(/\/+$/, "");
+        const acctQuery = payload && payload.account ? `?account=${encodeURIComponent(String(payload.account))}` : "";
+        const map = {
+          doctor: ["GET", "/api/doctor"],
+          metrics: ["GET", "/api/metrics"],
+          sidecarStop: ["POST", "/api/shutdown"],
+          tasks: ["GET", "/api/tasks?" + new URLSearchParams(payload || {}).toString()],
+          status: ["GET", `/api/status${acctQuery}`],
+          targets: ["GET", "/api/targets"],
+          saveSettings: ["POST", "/api/settings"],
+          filePolicy: ["GET", "/api/file-policy"],
+          saveFilePolicy: ["POST", "/api/file-policy"],
+          addAccount: ["POST", "/api/accounts"],
+          setAccountEnabled: ["POST", "/api/accounts/enabled"],
+          setupOrchestration: ["POST", "/api/orchestration/setup"],
+          createBot: ["POST", "/api/orchestration/create-bot"],
+          pairStart: ["POST", "/api/pair/start"],
+          pairStatus: ["GET", `/api/pair/status?scode=${encodeURIComponent((payload && payload.scode) || "")}` + (payload && payload.account_id ? "&account_id=" + encodeURIComponent(String(payload.account_id)) : "") + (payload && payload.pair_key ? "&pair_key=" + encodeURIComponent(String(payload.pair_key)) : "")],
+          pairApply: ["POST", "/api/pair/apply"],
+          sessions: ["GET", "/api/sessions"],
+          stats: ["GET", "/api/stats"],
+        };
+        if (!map[action]) {
+          return { ok: false, offline: true, error: "当前浏览器直连调试模式不支持该托管操作，请在 Orca 插件宿主中使用。" };
+        }
+        const [method, path] = map[action];
+        const timeoutMs = action === "doctor" ? 25000 : 15000;
+        const res = await fetch(`${clean}${path}`, {
+          method,
+          redirect: "error",
+          signal: AbortSignal.timeout(timeoutMs),
+          headers: { "Content-Type": "application/json", "X-Admin-Token": directToken },
+          body: method === "POST" ? JSON.stringify(payload || {}) : undefined,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return { ok: false, status: res.status, error: data.error || `HTTP ${res.status}` };
+        }
+        return data;
+      }
+      return { ok: false, offline: true, error: "当前不在 Orca 插件宿主环境，也未提供 ?admin_url & token 参数。" };
+    }
+
+    function setMsg(text) {
+      document.getElementById("footerMsg").textContent = text;
+    }
+
+    // 从 backend / reply_transport / default_terminal 反推当前投递模式
+    function inferMode(st) {
+      const target = (st && st.default_terminal) || "";
+      const backend = (st && st.backend) || "";
+      const transport = (st && st.orca_prefs && st.orca_prefs.reply_transport) || "mail";
+      if (backend === "cli_terminal" && !target.startsWith("bot:") && !target.startsWith("chat:")) {
+        return "terminal";
+      }
+      if (transport === "direct") return "direct";
+      return "mail";
+    }
+
+    function setRouteMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll("#modeGrid .mode-card").forEach(c => {
+        c.classList.toggle("active", c.dataset.mode === mode);
+      });
+      const radio = document.querySelector(`#modeGrid input[value="${mode}"]`);
+      if (radio) radio.checked = true;
+      // 编排邮件身份仅 Mail 模式需要：非 Mail 模式置灰（值保留，保存不受影响）
+      const fromInput = document.getElementById("fromInput");
+      const fromHint = document.getElementById("fromHint");
+      if (fromInput) fromInput.disabled = mode !== "mail";
+      if (fromHint) fromHint.style.display = mode !== "mail" ? "" : "none";
+      // 终端直连不涉及 Bot，无群协作概念：默认反选关闭「群协作（群可见）」开关
+      if (mode === "terminal") {
+        const collab = document.getElementById("groupCollabToggle");
+        if (collab && collab.checked) {
+          collab.checked = false;
+          formDirty = true;
+        }
+      }
+      renderRoutePreview();
+    }
+
+    // 根据当前模式 + 目标生成通路预览（让用户确认消息流转链路）
+    function renderRoutePreview() {
+      const el = document.getElementById("routePreview");
+      if (!el) return;
+      const mode = currentMode || "mail";
+      const target = document.getElementById("targetSelect").value || "";
+      el.classList.remove("warn");
+      el.innerHTML = "";
+
+      const hops = [];
+      const notes = [];
+      const botName = target.startsWith("bot:")
+        ? target.slice(4)
+        : (target.startsWith("chat:") ? (target.replace(/^chat:/, "").split("/")[0] || "") : "");
+
+      const U = () => hops.push(["企微用户", "hop-user"]);
+
+      if (mode === "terminal") {
+        U();
+        hops.push(["桥接 terminal send", ""]);
+        hops.push([target && !target.startsWith("bot:") && !target.startsWith("chat:") ? target : "激活终端", "hop-bot"]);
+        hops.push(["terminal read 取回信", ""]);
+        U();
+        notes.push("终端直连：把消息投进 Orca 的某个终端窗格执行，再读回新增输出。适合直接驱动某个打开的终端会话。");
+      } else if (target.startsWith("chat:")) {
+        el.classList.add("warn");
+        U();
+        hops.push(["桥接 orchestration send --chat 群会话", "hop-warn"]);
+        hops.push(["⚠️ 被 Orca 拒绝", "hop-warn"]);
+        notes.push("直接投群（chat:…/bot-group-member）要求发件人是该群成员；桥接的编排邮箱终端不是群成员，会被 Orca 拒绝。请改选 bot:* 目标，由该 Bot 在群内转发协作。");
+      } else if (mode === "direct") {
+        U();
+        hops.push(["桥接 agent send", ""]);
+        hops.push([target.startsWith("bot:") ? botName + " Home Chat" : (target || "激活终端"), "hop-bot"]);
+        hops.push(["agent wait / read 取回信", ""]);
+        U();
+        notes.push("Direct：agent send 直投到 Bot 的 Home Chat，用 agent wait 等待真终态。仅本机 Bot 生效，远程 / 非 Bot 目标会自动回退邮件。");
+      } else {
+        // mail
+        U();
+        hops.push(["桥接 orchestration send", ""]);
+        if (target.startsWith("bot:")) {
+          hops.push([botName + " Home Chat", "hop-bot"]);
+          const collabOn = document.getElementById("groupCollabToggle")
+            && document.getElementById("groupCollabToggle").checked;
+          if (groupRelayBots.has(botName)) {
+            hops.push([collabOn ? botName + " 群 automation @成员（群内可见）" : botName + " agent mail 私聊 @成员", "hop-bot"]);
+          }
+          hops.push(["orchestration reply 回传", ""]);
+          U();
+          if (groupRelayBots.has(botName)) {
+            notes.push(collabOn
+              ? "群协作已开启：仅群聊请求会提示 Bot 在指定群中协作，协作过程在群内可见。"
+              : "群协作未开启：该 Bot 是群成员，但会通过 agent mail 私聊协作，群墙不可见。如需群内可见，打开「Agent 与触发」页的「群协作（群可见）」开关。");
+          }
+        } else {
+          hops.push([target || "激活终端", "hop-bot"]);
+          hops.push(["orchestration reply 回传", ""]);
+          U();
+        }
+      }
+
+      const box = document.createElement("div");
+      box.className = "hops";
+      hops.forEach((h, i) => {
+        if (i > 0) {
+          const a = document.createElement("span");
+          a.className = "arr";
+          a.textContent = "→";
+          box.appendChild(a);
+        }
+        const sp = document.createElement("span");
+        sp.className = "hop " + (h[1] || "");
+        sp.textContent = h[0];
+        box.appendChild(sp);
+      });
+      el.appendChild(box);
+      notes.forEach(n => {
+        const d = document.createElement("div");
+        d.className = "note";
+        d.textContent = n;
+        el.appendChild(d);
+      });
+    }
+
+      const taskLabels = {
+        waiting: ["等待执行名额", "Waiting for capacity"],
+        queued: ["排队中", "Queued"], running: ["处理中", "Processing"],
+        recoverable: ["未提交，可恢复", "Ready to resume"], approval: ["等待确认", "Awaiting approval"],
+        delivery_failed: ["首轮回传不完整", "Incomplete delivery"], delivered: ["首轮已送达", "Delivered"],
+        cancelled: ["已取消", "Cancelled"], stopped: ["已停止等待", "Stopped waiting"],
+        rejected: ["未执行", "Rejected"], unknown: ["请核对 Orca 状态", "Check Orca"]
+      };
+    let tasksPage = 1, tasksSeq = 0;
+    const taskFilter = document.getElementById("taskFilter");
+    function taskLabel(state) {
+      return (taskLabels[state] || taskLabels.unknown)[isEnglish ? 1 : 0];
+    }
+    function updateFilters() {
+      const value = taskFilter.value;
+      taskFilter.replaceChildren(new Option(isEnglish ? "All states" : "全部状态", ""));
+      Object.keys(taskLabels).forEach(k => taskFilter.add(new Option(taskLabel(k),k)));
+      taskFilter.value = value || "";
+    }
+    let refreshingTasks = false, pauseTasksUntil = 0;
+    async function loadTasks(page = 1, background = false) {
+      const seq = ++tasksSeq, account = selectedAccount;
+      const box = document.getElementById("taskResults");
+      const id = document.getElementById("taskNumber").value;
+      const query = {page: String(Math.max(1,page)), account:account || "", status:taskFilter.value};
+      if (id) query.id = id;
+      refreshingTasks = true;
+      if (!background) box.textContent = isEnglish ? "Loading…" : "读取中…";
+      try {
+        const res = await invoke("tasks",query);
+        if (seq !== tasksSeq || account !== selectedAccount) return;
+        if (!res.ok || !Array.isArray(res.tasks) || (account && account !== res.account)) throw Error(res.error || "Unavailable");
+        if (background && Date.now() < pauseTasksUntil) return;
+        const expanded = new Set(Array.from(box.querySelectorAll("details[open]"), el => el.dataset.key));
+        tasksPage = res.page;
+        box.replaceChildren();
+        document.getElementById("tasksPage").textContent = res.account + " · " + tasksPage;
+        document.getElementById("tasksPrev").disabled = tasksPage <= 1;
+        document.getElementById("tasksNext").disabled = res.tasks.length < 20;
+        if (!res.tasks.length) box.textContent = isEnglish ? "No matching tasks" : "本页没有匹配的任务";
+        for (const task of res.tasks) {
+          const row = document.createElement("details");
+          row.dataset.key = res.account + "/" + task.id;
+          row.open = expanded.has(row.dataset.key);
+          row.style.cssText = "padding:10px 0;border-bottom:1px solid #8883;overflow-wrap:anywhere";
+          const summary = document.createElement("summary");
+          summary.style.cursor = "pointer";
+          const stamp = v => v ? new Date(v*1000).toLocaleString() : "—";
+          summary.textContent = "#" + task.id + " · " + taskLabel(task.status) + " · " + (task.target || "—") + " · " + stamp(task.updated);
+          row.append(summary);
+          const info = document.createElement("p");
+          info.className = "muted";
+          info.style.whiteSpace = "pre-wrap";
+          const names = isEnglish ? ["Backend","Started","Finished","Execution","Delivery","Request","Stop","Parent"] : ["执行方式","开始时间","结束时间","执行状态","回传状态","请求编号","停止反馈","关联任务"];
+          info.textContent = [task.backend,stamp(task.started),stamp(task.finished),task.execution,task.delivery,task.request,task.stop,task.parent].map((v,i)=>names[i]+"  "+(v||"—")).join("\n");
+          if (task.progress) {
+            const p = task.progress;
+            const states = isEnglish ? {working:"Agent working",queued:"Agent queued",ended:"Turn reported ended; verify task result",error:"Agent reported error",unknown:"Agent state unknown",unattributed:"Current turn not confirmed",unsupported:"No confirmed local direct session",changed:"Task changed; refresh",unavailable:"Orca progress unavailable"} :
+              {working:"Agent 正在执行",queued:"等待执行",ended:"Orca 报告本轮结束，结果待核对",error:"Agent 报告异常",unknown:"Agent 状态未知",unattributed:"未确认属于本轮",unsupported:"没有已核验的本机直投会话",changed:"任务状态变化，请刷新",unavailable:"暂无法读取 Orca 进度"};
+            info.textContent += "\n" + (isEnglish ? "Orca live state" : "Orca 实时状态") + "  " + (states[p.state] || states.unknown);
+            if (Number.isInteger(p.completed_tools) && Number.isInteger(p.observed_tools)) {
+              info.textContent += "\n" + (isEnglish ?
+                "Observed tools: " + p.observed_tools + "; confirmed complete: " + p.completed_tools + " (not total task progress)" :
+                "已观察到工具步骤：" + p.observed_tools + "，确认完成：" + p.completed_tools + "（不是任务总进度）");
+            }
+            if (p.active_tool) info.textContent += "\n" + (isEnglish ? "Current tool: " : "当前工具：") + p.active_tool;
+          } else if (task.status === "running") {
+            info.textContent += "\n" + (isEnglish ? "Search this task by ID to see live Orca state" : "按任务编号查询可查看 Orca 实时状态");
+          }
+          row.append(info);
+          const cmds = ["detail"];
+          if (task.receipt) cmds.push("resend");
+          if (task.status === "recoverable") cmds.push("resume");
+          if (task.status === "rejected") cmds.push("retry");
+          if (task.status === "running") cmds.push("progress","add");
+          if (task.status === "waiting") {
+            cmds.push("cancel");
+            const cancel = document.createElement("button");
+            const label = isEnglish ? "Cancel waiting task" : "直接取消等待";
+            cancel.type = "button";
+            cancel.textContent = label;
+            let armedUntil = 0;
+            cancel.onclick = async () => {
+              if (account !== selectedAccount) return;
+              if (Date.now() >= armedUntil) {
+                pauseTasksUntil = armedUntil = Date.now() + 5000;
+                cancel.textContent = (isEnglish ? "Confirm cancellation of #" : "确认取消任务 #") + task.id + "?";
+                setTimeout(() => { if (Date.now() >= armedUntil) cancel.textContent = label; }, 5010);
+                return;
+              }
+              cancel.disabled = true;
+              try {
+                const result = await invoke("cancelWaiting",{account:res.account,id:task.id});
+                if (!result.ok) throw Error(result.error || "Unavailable");
+                if (account === selectedAccount) await loadTasks(tasksPage);
+              } catch (e) {
+                cancel.textContent = (isEnglish ? "Refresh to check status. " : "请刷新核对状态。") + e.message;
+              }
+            };
+            row.append(cancel);
+          }
+          if (task.status === "queued") cmds.push("cancel","next");
+          const hint = document.createElement("div");
+          hint.className = "muted";
+          hint.textContent = isEnglish ? "Use in the original chat" : "在原企微会话发送以下指令";
+          row.append(hint);
+          for (const cmd of cmds) {
+            const btn = document.createElement("button");
+            const value = "/" + cmd + " " + task.id + (cmd === "add" ? " " : "");
+            btn.type = "button"; btn.textContent = value + (cmd === "add" ? (isEnglish ? "<text>" : "<补充内容>") : ""); btn.style.margin = "6px 6px 0 0";
+            btn.onclick = async () => {
+              try { await navigator.clipboard.writeText(value); hint.textContent = (isEnglish ? "Copied " : "已复制 ") + value; }
+              catch { hint.textContent = value; }
+            };
+            row.append(btn);
+          }
+          box.append(row);
+        }
+      } catch (e) {
+        if (seq === tasksSeq) box.textContent = (isEnglish ? "Could not load tasks. " : "读取任务失败。") + e.message;
+      } finally {
+        if (seq === tasksSeq) refreshingTasks = false;
+      }
+    }
+    setInterval(() => {
+      if (!refreshingTasks && Date.now() >= pauseTasksUntil && !document.hidden &&
+          document.getElementById("panel-tasks").classList.contains("active") &&
+          !document.getElementById("taskSearch").contains(document.activeElement)) {
+        loadTasks(tasksPage, true);
+      }
+    }, 5000);
+    updateFilters();
+    document.getElementById("taskSearch").onsubmit = e => { e.preventDefault(); loadTasks(); };
+    document.getElementById("tasksReload").onclick = () => loadTasks(tasksPage);
+    document.getElementById("tasksPrev").onclick = () => loadTasks(tasksPage-1);
+    document.getElementById("tasksNext").onclick = () => loadTasks(tasksPage+1);
+    function renderTasks(st) {
+      const list = document.getElementById("taskHistory");
+      list.replaceChildren();
+      const rows = st && st.ok && st.task_overview;
+      if (!Array.isArray(rows) || !rows.length) {
+        list.textContent = Array.isArray(rows) ? (isEnglish ? "No recent tasks" : "暂无任务")
+          : (isEnglish ? "Task history unavailable" : "任务历史暂不可用");
+        return;
+      }
+      const labels = taskLabels;
+      for (const [id, state, updated] of rows) {
+        const row = document.createElement("div");
+        row.className = "doctor-item";
+        const label = document.createElement("b");
+        label.textContent = "#" + id;
+        const status = document.createElement("span");
+        status.textContent = (labels[state] || labels.unknown)[isEnglish ? 1 : 0];
+        const stamp = document.createElement("time");
+        stamp.className = "muted";
+        stamp.style.marginLeft = "auto";
+        stamp.textContent = new Date(updated * 1000).toLocaleString();
+        row.append(label, status, stamp);
+        list.appendChild(row);
+      }
+    }
+
+    function renderStatus(st, forceOverwrite) {
+      renderTasks(st);
+      lastStatus = st;
+      if (!st || !st.ok) syncAccountMutationControls();
+      const dot = document.getElementById("connDot");
+      const title = document.getElementById("connTitle");
+      const sub = document.getElementById("connSub");
+      const warnBox = document.getElementById("warningsBox");
+      const healthWarn = document.getElementById("wsHealthWarn");
+      const verBadge = document.getElementById("versionBadge");
+      if (!st || !st.ok) {
+        dot.className = "dot err";
+        title.textContent = t("未连接到桥接服务");
+        sub.textContent = (st && st.error) || t("请先启动 wecom-orca-bridge");
+        warnBox.style.display = "none";
+        if (healthWarn) healthWarn.style.display = "none";
+        if (verBadge) verBadge.textContent = "";
+        return;
+      }
+      if (verBadge) {
+        const v = st.version ? `v${st.version}` : "";
+        const sha = st.git_sha && st.git_sha !== "unknown" ? ` (${st.git_sha})` : "";
+        verBadge.textContent = `${v}${sha}`;
+      }
+
+      const warnings = Array.isArray(st.isolation_warnings) ? st.isolation_warnings : [];
+      warnBox.textContent = "";
+      if (warnings.length) {
+        warnings.forEach(w => {
+          const line = document.createElement("div");
+          line.textContent = t("隔离提示：") + w;
+          warnBox.appendChild(line);
+        });
+        warnBox.style.display = "block";
+      } else {
+        warnBox.style.display = "none";
+      }
+
+      const accounts = Array.isArray(st.accounts) ? st.accounts : [];
+      selectedAccount = st.selected_account || (accounts[0] && accounts[0].id) || "default";
+      const countLabel = document.getElementById("accountCountLabel");
+      if (accounts.length > 1) {
+        countLabel.textContent = t("多账号隔离（{n} 个账号）").replace("{n}", String(accounts.length));
+      } else if (accounts.length === 1 || st.multi_account) {
+        countLabel.textContent = t("1 个账号");
+      } else {
+        countLabel.textContent = t("单账号模式");
+      }
+      const acctSel = document.getElementById("accountSelect");
+      acctSel.textContent = "";
+      if (accounts.length) {
+        accounts.forEach(a => {
+          const o = document.createElement("option");
+          o.value = a.id;
+          const badge = a.enabled === false ? t("已停用") : (a.ws_connected ? t("在线") : (a.ws_active ? t("重连中") : (a.callback_active ? t("回调") : t("离线"))));
+          const tgt = a.default_terminal ? ` → ${a.default_terminal}` : "";
+          const kickFlag = a.kicked_by_other_client ? " ⚠" : "";
+          o.textContent = `${a.id} [${badge}]${kickFlag}${tgt}`;
+          acctSel.appendChild(o);
+        });
+      } else {
+        const o = document.createElement("option");
+        o.value = selectedAccount;
+        o.textContent = selectedAccount;
+        acctSel.appendChild(o);
+      }
+      acctSel.value = selectedAccount;
+
+      currentBackend = st.backend || "";
+      const selAcct = accounts.find(a => a.id === selectedAccount);
+      const selDisabled = st.selected_account_enabled === false || (selAcct && selAcct.enabled === false);
+      selectedAccountDisabled = !!selDisabled;
+      syncAccountMutationControls();
+      const disBadge = document.getElementById("acctDisabledBadge");
+      const enBtn = document.getElementById("acctEnabledBtn");
+      if (disBadge) disBadge.hidden = !selDisabled;
+      if (enBtn) {
+        enBtn.textContent = selDisabled ? t("启用此账号") : t("停用此账号");
+        enBtn.className = selDisabled ? "primary" : "";
+      }
+      if (selDisabled) {
+        dot.className = "dot";
+        title.textContent = selDisabled ? (selectedAccount + " · " + t("已停用")) : "";
+      } else if (st.ws_connected) {
+        dot.className = "dot ok";
+        title.textContent = `${selectedAccount} · ${t("已连接")}`;
+      } else if (st.ws_active) {
+        dot.className = "dot warn";
+        title.textContent = `${selectedAccount} · ${t("重连中")}`;
+      } else {
+        dot.className = "dot";
+        title.textContent = `${selectedAccount} · ${t("仅回调模式")}`;
+      }
+      const idText = st.pending_ws_bot_id
+        ? `Bot ID: ${st.ws_bot_id || t("未配置")}（${t("新凭证 ")}${st.pending_ws_bot_id} ${t("待重启生效")}）`
+        : (st.ws_bot_id ? `Bot ID: ${st.ws_bot_id}` : "");
+      const mbText = st.mailbox_title ? `${t("邮箱: ")}${st.mailbox_title}` : "";
+      const rcText = st.ws_active ? `${t("重连: ")}${st.reconnect_count || 0}${t(" 次")}` : "";
+      sub.textContent = [idText, `${t("后端: ")}${st.backend}`, mbText, rcText].filter(Boolean).join(" · ");
+      if (healthWarn) {
+        healthWarn.textContent = "";
+        if (st.kicked_by_other_client) {
+          const l1 = document.createElement("div");
+          l1.textContent = "⚠ " + t("检测到同凭证在别处连接被顶替（disconnected_event），请检查是否有其他机器/进程使用相同 BotID。");
+          healthWarn.appendChild(l1);
+          if (st.last_disconnect_at) {
+            const l2 = document.createElement("div");
+            l2.textContent = `${t("最近断线：")}${st.last_disconnect_reason || "disconnected_event"} (${st.last_disconnect_at})`;
+            healthWarn.appendChild(l2);
+          }
+          healthWarn.style.display = "block";
+        } else if (st.last_disconnect_reason) {
+          const l1 = document.createElement("div");
+          const at = st.last_disconnect_at ? ` (${st.last_disconnect_at})` : "";
+          l1.textContent = `${t("最近断线：")}${st.last_disconnect_reason}${at}`;
+          healthWarn.appendChild(l1);
+          healthWarn.style.display = "block";
+        } else {
+          healthWarn.style.display = "none";
+        }
+      }
+      if (forceOverwrite || !hasLoadedOnce || !formDirty) {
+        document.getElementById("mentionToggle").checked = st.group_trigger === "mention_only";
+        document.getElementById("isoSelect").value = st.group_isolation || "per_user";
+        document.getElementById("botNameInput").value = st.bot_name || "Orca";
+        document.getElementById("fromInput").value = st.orchestration_from || "";
+        document.getElementById("targetSelect").dataset.current = st.default_terminal || "";
+        // A 档：当前账号直投参数
+        const p = st.orca_prefs || {};
+        document.getElementById("systemPromptInput").value = p.system_prompt || "";
+        document.getElementById("contextDirInput").value = p.context_dir || "";
+        document.getElementById("bridgeDirectivesToggle").checked = p.bridge_directives !== false;
+        document.getElementById("followupsToggle").checked = p.followups_enabled !== false;
+        document.getElementById("aggregateToggle").checked = p.aggregate_turn_replies !== false;
+        document.getElementById("groupCollabToggle").checked = p.group_collab === true;
+        document.getElementById("contextMsgsInput").value = p.reply_context_messages ?? 20;
+        document.getElementById("contextCharsInput").value = p.reply_context_max_chars ?? 500;
+        document.getElementById("timeoutMsInput").value = p.wait_timeout_ms ?? 600000;
+        document.getElementById("safetyModeSelect").value = p.safety_mode || "full";
+        document.getElementById("outputDirInput").value = p.output_dir || "";
+        // 反推投递模式并高亮 + 刷新通路预览
+        setRouteMode(inferMode(st));
+        formDirty = false;
+      }
+      hasLoadedOnce = true;
+    }
+
+    function renderTargets(res) {
+      lastTargets = res;
+      const sel = document.getElementById("targetSelect");
+      const wanted = sel.dataset.current || sel.value || "";
+      sel.textContent = "";
+
+      // 「跟随当前激活终端」默认项仅终端直连模式有意义；其他模式不展示（空值语义模糊）
+      if (currentMode === "terminal") {
+        const defOpt = document.createElement("option");
+        defOpt.value = "";
+        defOpt.textContent = t("跟随当前激活终端（active）");
+        sel.appendChild(defOpt);
+      }
+
+      const data = (res && res.data) || {};
+      const bots = data.bots || [];
+      const chats = data.chats || [];
+      const terminals = data.terminals || [];
+
+      // 记录「群成员 Bot」：这些 Bot 有群成员会话，mail 模式下收到消息会转发群协作
+      groupRelayBots = new Set();
+      chats.filter(c => c.is_group).forEach(c => {
+        const botPart = (c.target || "").replace(/^chat:/, "").split("/")[0].trim();
+        if (botPart) groupRelayBots.add(botPart);
+      });
+
+      // 发件身份建议：终端句柄 + 群聊房间成员会话（供投递群聊时选择）
+      const dl = document.getElementById("fromSuggest");
+      dl.textContent = "";
+      terminals.forEach(t => {
+        const o = document.createElement("option");
+        o.value = t.handle;
+        o.textContent = `${t.label}`;
+        dl.appendChild(o);
+      });
+      chats.forEach(c => {
+        const o = document.createElement("option");
+        o.value = c.chat_id;
+        o.textContent = `${t("群成员会话: ")}${c.label}`;
+        dl.appendChild(o);
+      });
+
+      // 群协作一键配置：转发 Bot 下拉 + 目标群组下拉
+      const relaySel = document.getElementById("relayBotSelect");
+      const relayWanted = relaySel.value;
+      relaySel.textContent = "";
+      const relayDef = document.createElement("option");
+      relayDef.value = "";
+      relayDef.textContent = t("选择 Bot…");
+      relaySel.appendChild(relayDef);
+      bots.forEach(b => {
+        const o = document.createElement("option");
+        o.value = b.target;
+        o.textContent = `${b.label} (${b.target})`;
+        relaySel.appendChild(o);
+      });
+      if (relayWanted && Array.from(relaySel.options).some(o => o.value === relayWanted)) {
+        relaySel.value = relayWanted;
+      }
+
+      const newAcctSuggest = document.getElementById("newAcctTargetSuggest");
+      newAcctSuggest.textContent = "";
+      bots.forEach(b => {
+        const o = document.createElement("option");
+        o.value = b.target;
+        o.label = b.label;
+        newAcctSuggest.appendChild(o);
+      });
+
+      const viaSel = document.getElementById("createViaBotSelect");
+      const viaWanted = viaSel.value;
+      viaSel.textContent = "";
+      const viaDef = document.createElement("option");
+      viaDef.value = "";
+      viaDef.textContent = t("自动选择现有 Orca Bot");
+      viaSel.appendChild(viaDef);
+      bots.forEach(b => {
+        const o = document.createElement("option");
+        o.value = b.target;
+        o.textContent = `${b.label} (${b.target})`;
+        viaSel.appendChild(o);
+      });
+      if (viaWanted && Array.from(viaSel.options).some(o => o.value === viaWanted)) {
+        viaSel.value = viaWanted;
+      }
+
+      const grpSel = document.getElementById("groupSelect");
+      const grpWanted = grpSel.value;
+      grpSel.textContent = "";
+      const grpDef = document.createElement("option");
+      grpDef.value = "";
+      grpDef.textContent = t("手动填写群名");
+      grpSel.appendChild(grpDef);
+      // 按群组名去重：同一个群可能被多个 Bot 探测到（title 相同、target 不同），下拉只显示一次
+      const seenTitles = new Set();
+      chats.filter(c => c.is_group).forEach(c => {
+        if (seenTitles.has(c.title)) return;
+        seenTitles.add(c.title);
+        const o = document.createElement("option");
+        o.value = c.title;
+        o.textContent = c.title;
+        grpSel.appendChild(o);
+      });
+      if (grpWanted && Array.from(grpSel.options).some(o => o.value === grpWanted)) {
+        grpSel.value = grpWanted;
+      }
+
+      // 群聊会话：仅 Mail 模式展示；选项 disabled 置灰——桥接发件身份不是群成员，
+      // 选中保存后投递必被 Orca 拒绝，仅供查看，正确做法是选 bot:* 由 Bot 在群内转发协作
+      if (chats.length && currentMode === "mail") {
+        const g = document.createElement("optgroup");
+        g.label = t("Orca 群组 / 会话（⚠️ 直投会被 Orca 拒绝，仅供查看）");
+        chats.forEach(c => {
+          const o = document.createElement("option");
+          o.value = c.target;
+          o.textContent = `${c.label} (${c.target})`;
+          o.disabled = true;
+          g.appendChild(o);
+        });
+        sel.appendChild(g);
+      }
+
+      // Bot Home Chat：Mail 与 Direct 模式均可选
+      if (bots.length && currentMode !== "terminal") {
+        const g = document.createElement("optgroup");
+        g.label = t("已创建的 Orca Bots（Home Chat）");
+        bots.forEach(b => {
+          const o = document.createElement("option");
+          o.value = b.target;
+          o.textContent = `${b.label} (${b.target})`;
+          g.appendChild(o);
+        });
+        sel.appendChild(g);
+      }
+
+      // 终端窗格：仅终端直连模式展示
+      if (terminals.length && currentMode === "terminal") {
+        const g = document.createElement("optgroup");
+        g.label = t("终端窗格（cli_terminal）");
+        terminals.forEach(t => {
+          const o = document.createElement("option");
+          o.value = t.handle;
+          o.textContent = `${t.label} (${t.handle})`;
+          g.appendChild(o);
+        });
+        sel.appendChild(g);
+      }
+
+      if (wanted && !Array.from(sel.options).some(o => o.value === wanted)) {
+        const custom = document.createElement("option");
+        custom.value = wanted;
+        custom.textContent = `${wanted}${t("（当前配置）")}`;
+        sel.appendChild(custom);
+      }
+      // 非 terminal 模式下当前配置为空（跟随激活终端）：无对应选项会显示空白，补占位项
+      if (currentMode !== "terminal" && !wanted) {
+        const custom = document.createElement("option");
+        custom.value = "";
+        custom.textContent = t("跟随当前激活终端（active）（当前配置）");
+        sel.appendChild(custom);
+      }
+      sel.value = wanted;
+      renderRoutePreview();
+    }
+
+    function formatUptime(secs) {
+      const s = Math.max(0, Number(secs || 0));
+      if (s < 60) return `${s}s`;
+      const m = Math.floor(s / 60);
+      if (m < 60) return `${m}m ${s % 60}s`;
+      const h = Math.floor(m / 60);
+      return `${h}h ${m % 60}m`;
+    }
+
+    function renderSidecarStatus(sc) {
+      const dot = document.getElementById("sidecarDot");
+      const modeEl = document.getElementById("sidecarModeLabel");
+      const subEl = document.getElementById("sidecarSub");
+      const startBtn = document.getElementById("sidecarStartBtn");
+      const installBtn = document.getElementById("sidecarInstallBtn");
+      const copySetupBtn = document.getElementById("sidecarCopySetupBtn");
+      const restartBtn = document.getElementById("sidecarRestartBtn");
+      const stopBtn = document.getElementById("sidecarStopBtn");
+      if (!dot || !sc || !sc.ok) return;
+      lastSidecar = sc;
+      if (sc.running) {
+        dot.className = "dot ok";
+        modeEl.textContent = sc.mode === "managed" ? `· ${t("托管运行中")}` : `· ${t("已附着运行")}`;
+        const parts = [];
+        if (sc.version) parts.push(`v${sc.version}`);
+        if (sc.git_sha && sc.git_sha !== "unknown") parts.push(sc.git_sha);
+        if (sc.pid) parts.push(`PID ${sc.pid}`);
+        if (sc.url) parts.push(sc.url);
+        subEl.textContent = parts.join(" · ") || "online";
+        startBtn.style.display = "none";
+        installBtn.style.display = "none";
+        if (copySetupBtn) copySetupBtn.style.display = "none";
+        restartBtn.style.display = "inline-block";
+        stopBtn.style.display = "inline-block";
+      } else {
+        dot.className = sc.binary_found ? "dot warn" : "dot err";
+        const label = sc.mode === "missing_binary"
+          ? t("缺少二进制")
+          : (sc.mode === "needs_config" ? t("缺少配置") : t("未运行"));
+        modeEl.textContent = `· ${label}`;
+        subEl.textContent = sc.binary_found
+          ? `${sc.binary_path || ""}${sc.config_found ? "" : " · " + t("缺少配置")}`
+          : `${sc.platform_target || ""}`;
+        startBtn.style.display = sc.binary_found && sc.config_found ? "inline-block" : "none";
+        installBtn.style.display = !sc.binary_found && sc.can_install ? "inline-block" : "none";
+        if (copySetupBtn) copySetupBtn.style.display = sc.mode === "needs_config" ? "inline-block" : "none";
+        restartBtn.style.display = "none";
+        stopBtn.style.display = "none";
+      }
+    }
+
+    function formatDurationMs(ms) {
+      const n = Number(ms || 0);
+      if (n >= 1000) return `${(n / 1000).toFixed(1)}s`;
+      return `${Math.round(n)}ms`;
+    }
+
+    function formatPct(rate) {
+      return `${(Number(rate || 0) * 100).toFixed(1)}%`;
+    }
+
+    function renderMetrics(m) {
+      const bar = document.getElementById("metricsBar");
+      if (!bar) return;
+      lastMetrics = m && m.ok ? m : null;
+      bar.textContent = "";
+      if (!m || !m.ok) {
+        bar.style.display = "none";
+        return;
+      }
+      const items = [
+        [isEnglish ? "Uptime" : "运行", formatUptime(m.uptime_secs)],
+        [isEnglish ? "Online" : "在线", `${m.accounts_connected}/${m.accounts_enabled}`],
+        [isEnglish ? "Reconnects" : "重连", String(m.total_reconnects || 0)],
+        [isEnglish ? "In-flight" : "在途", String(m.in_flight_turns || 0)],
+        [isEnglish ? "Allowlist" : "白名单", m.outgoing_allowlist_configured ? (isEnglish ? "On" : "已启用") : (isEnglish ? "Default" : "默认")],
+      ];
+      if ((m.open_runs || 0) > 0) {
+        items.push([isEnglish ? "Open runs" : "遗留 open-run", String(m.open_runs)]);
+      }
+      if ((m.turn_latency_samples || 0) > 0) {
+        items.push([
+          "P50/P95",
+          `${formatDurationMs(m.turn_p50_ms)} / ${formatDurationMs(m.turn_p95_ms)}`,
+        ]);
+      }
+      const executions = (m.turns_succeeded || 0) + (m.turns_failed || 0);
+      if (executions > 0) {
+        items.push([
+          isEnglish ? "Execution Fail" : "执行失败率",
+          `${formatPct(m.turn_failure_rate)} (${m.turns_failed || 0}/${executions})`,
+        ]);
+      }
+      if ((m.delivery_total || 0) > 0) {
+        items.push([
+          isEnglish ? "Delivery Attempt Fail" : "投递尝试失败率",
+          `${formatPct(m.delivery_failure_rate)} (${m.delivery_failed || 0}/${m.delivery_total})`,
+        ]);
+      }
+      if ((m.upload_total || 0) > 0) {
+        items.push([
+          isEnglish ? "Orca Sync Fail" : "Orca 附件同步失败率",
+          `${formatPct(m.upload_failure_rate)} (${m.upload_failed || 0}/${m.upload_total})`,
+        ]);
+      }
+      if ((m.wecom_media_upload_total || 0) > 0) {
+        items.push([
+          isEnglish ? "WeCom Media Upload Fail" : "企微附件上传失败率",
+          `${formatPct(m.wecom_media_upload_failure_rate)} (${m.wecom_media_upload_failed || 0}/${m.wecom_media_upload_total})`,
+        ]);
+      }
+      items.forEach(([k, v]) => {
+        const span = document.createElement("span");
+        span.textContent = `${k}: `;
+        const strong = document.createElement("strong");
+        strong.textContent = v;
+        span.appendChild(strong);
+        bar.appendChild(span);
+      });
+      bar.style.display = "flex";
+    }
+
+    function renderDoctor(doc) {
+      const list = document.getElementById("doctorList");
+      if (!list) return;
+      lastDoctor = doc && Array.isArray(doc.checks) && doc.checks.length ? doc : null;
+      list.textContent = "";
+      const checks = doc && Array.isArray(doc.checks) ? doc.checks : [];
+      if (!checks.length) {
+        list.style.display = "none";
+        return;
+      }
+      checks.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "doctor-item";
+        const icon = document.createElement("span");
+        icon.textContent = item.status === "ok" ? "✅" : (item.status === "warn" ? "⚠️" : "❌");
+        const body = document.createElement("div");
+        const head = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = `${item.label}：`;
+        const detail = document.createElement("span");
+        detail.textContent = item.detail || "";
+        head.appendChild(title);
+        head.appendChild(detail);
+        body.appendChild(head);
+        if (item.hint) {
+          const hint = document.createElement("div");
+          hint.className = "doctor-hint";
+          hint.textContent = item.hint;
+          body.appendChild(hint);
+        }
+        row.appendChild(icon);
+        row.appendChild(body);
+        list.appendChild(row);
+      });
+      list.style.display = "block";
+    }
+
+    function renderSessions(res) {
+      const list = document.getElementById("sessionsList");
+      if (!list) return;
+      list.textContent = "";
+      const items = (res && res.sessions) || [];
+      if (!items.length) {
+        const empty = document.createElement("div");
+        empty.className = "muted";
+        empty.textContent = t("暂无会话记录。");
+        list.appendChild(empty);
+        return;
+      }
+      items.forEach(s => {
+        const item = document.createElement("div");
+        item.className = "session-item";
+        const sk = document.createElement("div");
+        sk.className = "sk";
+        sk.textContent = s.session_key || "";
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        const when = s.updated_at ? new Date(s.updated_at * 1000).toLocaleString() : "-";
+        meta.innerHTML = "Orca 会话 <code>" + (s.orca_session_id || "-") + "</code> · Bot <code>" + (s.bot_alias || "-") + "</code> · 轮次 " + (s.turn_count || 0) + " · " + when;
+        item.appendChild(sk);
+        item.appendChild(meta);
+        list.appendChild(item);
+      });
+    }
+
+    async function refreshSessions() {
+      const btn = document.getElementById("sessionsRefreshBtn");
+      if (btn) btn.disabled = true;
+      try {
+        const res = await invoke("sessions");
+        renderSessions(res);
+      } catch (e) {
+        setMsg(t("加载会话失败：") + (e && e.message ? e.message : e));
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    // ============ 统计页 ============
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function statCard(label, value, sub) {
+      return `<div style="background:rgba(255,255,255,0.04); border:0.5px solid var(--border); border-radius:8px; padding:12px;">
+        <div style="font-size:12px; color:var(--muted);">${esc(label)}</div>
+        <div style="font-size:22px; font-weight:500; margin-top:4px;">${esc(value)}</div>
+        <div style="font-size:11px; color:var(--muted); margin-top:2px;">${esc(sub)}</div>
+      </div>`;
+    }
+
+    function flowNode(title, sub, extra) {
+      return `<div style="display:flex; justify-content:center;">
+        <div style="background:rgba(56,189,248,0.08); border:0.5px solid var(--border); border-radius:10px; padding:10px 22px; text-align:center; min-width:320px; max-width:100%;">
+          <div style="font-size:13px; font-weight:500;">${esc(title)}</div>
+          <div style="font-size:11px; color:var(--muted); margin-top:2px;">${sub}</div>
+          ${extra || ""}
+        </div>
+      </div>`;
+    }
+
+    const FLOW_ARROW = `<div style="text-align:center; color:var(--muted); font-size:12px; padding:2px 0;">↓</div>`;
+
+    function modeCard(name, desc, turns, active) {
+      const border = active ? "1.5px solid var(--accent)" : "0.5px solid var(--border)";
+      const badge = active ? `<span style="font-size:11px; background:rgba(56,189,248,0.12); color:var(--accent); border-radius:999px; padding:1px 8px;">${esc(t("当前"))}</span>` : "";
+      return `<div style="border:${border}; border-radius:8px; padding:10px 12px; text-align:center;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:13px; font-weight:500;">${esc(name)}</span>${badge}
+        </div>
+        <div style="font-size:11px; color:var(--muted); margin-top:2px; text-align:left;">${esc(desc)}</div>
+        <div style="font-size:17px; font-weight:500; margin-top:6px;">${turns}</div>
+      </div>`;
+    }
+
+    function renderStats(res) {
+      const s = (res && res.stats) || null;
+      const cardsEl = document.getElementById("statCards");
+      const trendEl = document.getElementById("statsTrend");
+      const flowEl = document.getElementById("statsFlow");
+      const cancelEl = document.getElementById("statsCanceled");
+      if (!s) {
+        cardsEl.innerHTML = `<div class="muted">${esc((res && res.error) || t("暂无统计数据"))}</div>`;
+        trendEl.innerHTML = flowEl.innerHTML = cancelEl.innerHTML = "";
+        return;
+      }
+
+      // 指标卡
+      cardsEl.innerHTML = [
+        statCard(t("总处理轮次"), s.total_turns, t("{n} 个会话").replace("{n}", s.sessions)),
+        statCard(t("近 24h 轮次"), s.turns_24h, t("窗口内新进消息")),
+        statCard(t("回传送达"), s.delivered_replies, t("已送达企微的回复条数")),
+        statCard(t("取消 · 中断"), s.routes_canceled, t("{a} 条路由中被中断").replace("{a}", s.routes_total)),
+      ].join("");
+
+      // 7 天趋势（内联 SVG 柱状图）
+      const daily = s.daily || [];
+      const maxV = Math.max(1, ...daily.map(d => Math.max(d.received, d.replies)));
+      const W = 660, H = 150, base = 118, bw = 24, gap = 10;
+      const step = W / Math.max(daily.length, 1);
+      let bars = "", labels = "";
+      daily.forEach((d, i) => {
+        const x0 = i * step + step / 2;
+        const rh = Math.round((d.received / maxV) * 70);
+        const ph = Math.round((d.replies / maxV) * 70);
+        bars += `<rect x="${(x0 - bw - gap / 2).toFixed(1)}" y="${base - rh}" width="${bw}" height="${rh}" rx="3" fill="var(--accent)"/>`;
+        bars += `<rect x="${(x0 + gap / 2).toFixed(1)}" y="${base - ph}" width="${bw}" height="${ph}" rx="3" fill="var(--ok)"/>`;
+        labels += `<text x="${x0.toFixed(1)}" y="${base + 18}" font-size="11" fill="var(--muted)" text-anchor="middle">${esc(d.day)}</text>`;
+      });
+      trendEl.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(t("近七天接收与回复柱状图"))}">
+        <line x1="0" y1="${base}" x2="${W}" y2="${base}" stroke="var(--border)"/>${bars}${labels}</svg>`;
+
+      // 任务处理流程（六段管线，当前模式高亮）
+      const st = lastStatus || {};
+      const mode = inferMode(st);
+      const modeNames = { mail: t("Mail 群协作"), direct: t("Direct 直连"), terminal: t("终端直连") };
+      const modeDescs = {
+        mail: t("orchestration send → Home Chat"),
+        direct: t("agent send 直投"),
+        terminal: t("terminal send / read"),
+      };
+      const inflight = st.in_flight_turns || 0;
+      const dedup = Math.max(0, (s.received_total || 0) - (s.processed_total || 0));
+      flowEl.innerHTML = [
+        flowNode(t("企微消息接收"), t("累计 {n} 条 · 重复过滤 {d} 条").replace("{n}", s.received_total).replace("{d}", dedup)),
+        FLOW_ARROW,
+        flowNode(t("会话路由"), t("{n} 个会话 · 触发 {g} · 隔离 {i}")
+          .replace("{n}", s.sessions)
+          .replace("{g}", (st.group_trigger === "mention_only" ? t("仅 @") : t("所有消息")))
+          .replace("{i}", st.group_isolation === "shared_room" ? t("共享房间") : t("按用户隔离"))),
+        FLOW_ARROW,
+        `<div style="font-size:12px; color:var(--muted); text-align:center; padding:2px 0;">${esc(t("投递 Orca（按面板选择的投递模式）"))}</div>`,
+        `<div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px;">` +
+          ["mail", "direct", "terminal"].map(m =>
+            modeCard(modeNames[m], modeDescs[m], m === mode ? s.total_turns + t(" 轮") : "—", m === mode)
+          ).join("") + `</div>`,
+        FLOW_ARROW,
+        flowNode(t("Bot 处理"), t("累计 {n} 轮 · 执行中 {f}")
+          .replace("{n}", s.total_turns).replace("{f}", inflight)),
+        FLOW_ARROW,
+        `<div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; max-width:420px; margin:0 auto; width:100%;">` +
+          `<div style="background:rgba(34,197,94,0.10); border-radius:8px; padding:10px; text-align:center;">
+             <div style="font-size:13px; font-weight:500; color:var(--ok);">${esc(t("成功回传"))}</div>
+             <div style="font-size:17px; font-weight:500; margin-top:4px;">${s.delivered_replies}</div></div>` +
+          `<div style="background:rgba(239,68,68,0.10); border-radius:8px; padding:10px; text-align:center;">
+             <div style="font-size:13px; font-weight:500; color:var(--danger);">${esc(t("取消 / 异常"))}</div>
+             <div style="font-size:17px; font-weight:500; margin-top:4px;">${s.routes_canceled}</div></div>` +
+        `</div>`,
+        FLOW_ARROW,
+        flowNode(t("企微用户收到答复"), t("按发起会话原路返回（私聊 / 群）")),
+      ].join("");
+
+      // 最近取消 / 异常
+      const rows = s.recent_canceled || [];
+      cancelEl.innerHTML = rows.length
+        ? rows.map(r => {
+            const when = r.updated_at ? new Date(r.updated_at * 1000).toLocaleString() : "-";
+            return `<div style="display:flex; gap:10px; align-items:baseline; padding:4px 0; border-bottom:0.5px solid var(--border);">
+              <span style="color:var(--danger); flex-shrink:0;">${esc(t("已取消"))}</span>
+              <span style="color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(r.subject || "-")} · ${esc(r.account_id || "-")}</span>
+              <span style="color:var(--muted); flex-shrink:0; margin-left:auto;">${esc(when)}</span>
+            </div>`;
+          }).join("")
+        : `<div class="muted">${esc(t("暂无取消记录"))}</div>`;
+    }
+
+    async function refreshStats() {
+      const btn = document.getElementById("statsRefreshBtn");
+      if (btn) btn.disabled = true;
+      try {
+        const account = selectedAccount;
+        const [res, status] = await Promise.all([invoke("stats"), invoke("status", account ? {account} : undefined)]);
+        if (account !== selectedAccount) return;
+        renderStats(res);
+        renderTasks(status);
+      } catch (e) {
+        setMsg(t("加载统计失败：") + (e && e.message ? e.message : e));
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+
+    let sidecarStopConfirmTimer = null;
+    let sidecarStopArmed = false;
+    function resetSidecarStopConfirm() {
+      sidecarStopArmed = false;
+      if (sidecarStopConfirmTimer) {
+        clearTimeout(sidecarStopConfirmTimer);
+        sidecarStopConfirmTimer = null;
+      }
+      const btn = document.getElementById("sidecarStopBtn");
+      if (btn) btn.textContent = t("停止");
+    }
+
+    function getAutoStartPref() {
+      try { return localStorage.getItem("wecom_sidecar_autostart") !== "0"; } catch (_) { return true; }
+    }
+    function setAutoStartPref(v) {
+      try { localStorage.setItem("wecom_sidecar_autostart", v ? "1" : "0"); } catch (_) {}
+    }
+    function getManualStopFlag() {
+      try { return localStorage.getItem("wecom_sidecar_manual_stop") === "1"; } catch (_) { return false; }
+    }
+    function setManualStopFlag(v) {
+      try { localStorage.setItem("wecom_sidecar_manual_stop", v ? "1" : "0"); } catch (_) {}
+    }
+
+    let sidecarBootTried = false;
+    async function refreshSidecarAndMetrics(allowAutoStart) {
+      try {
+        const sc = await invoke("sidecarStatus");
+        if (sc && sc.ok) {
+          renderSidecarStatus(sc);
+          if (
+            allowAutoStart &&
+            !sidecarBootTried &&
+            !sc.running &&
+            sc.mode === "stopped" &&
+            getAutoStartPref() &&
+            !getManualStopFlag()
+          ) {
+            sidecarBootTried = true;
+            await startSidecarAction(true);
+            return;
+          }
+          if (sc.running) {
+            const m = await invoke("metrics");
+            renderMetrics(m);
+          } else {
+            renderMetrics(null);
+          }
+        }
+      } catch (_) {
+        // non-fatal
+      }
+    }
+
+    async function startSidecarAction(isAuto) {
+      const msgEl = document.getElementById("sidecarMsg");
+      const btn = document.getElementById("sidecarStartBtn");
+      if (btn) btn.disabled = true;
+      msgEl.textContent = t("正在启动桥接服务...");
+      try {
+        const res = await invoke("sidecarStart");
+        if (res && res.ok) {
+          setManualStopFlag(false);
+          msgEl.textContent = res.message || "";
+          if (res.sidecar) renderSidecarStatus(res.sidecar);
+          await refreshAll(true);
+        } else {
+          msgEl.textContent = (res && res.error) || (isAuto ? "" : "启动失败");
+        }
+      } catch (e) {
+        msgEl.textContent = String((e && e.message) || e);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function stopSidecarAction() {
+      const msgEl = document.getElementById("sidecarMsg");
+      const btn = document.getElementById("sidecarStopBtn");
+      if (!sidecarStopArmed) {
+        sidecarStopArmed = true;
+        btn.textContent = t("确认停止？");
+        msgEl.textContent = t("再次点击「确认停止？」将优雅停止桥接服务。");
+        sidecarStopConfirmTimer = setTimeout(resetSidecarStopConfirm, 5000);
+        return;
+      }
+      resetSidecarStopConfirm();
+      btn.disabled = true;
+      msgEl.textContent = t("正在优雅停止桥接服务...");
+      try {
+        const res = await invoke("sidecarStop");
+        if (res && res.ok) {
+          setManualStopFlag(true);
+          msgEl.textContent = res.message || "";
+          renderMetrics(null);
+          if (res.sidecar) renderSidecarStatus(res.sidecar);
+          await refreshAll(false);
+        } else {
+          msgEl.textContent = (res && res.error) || "停止失败";
+        }
+      } catch (e) {
+        msgEl.textContent = String((e && e.message) || e);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function restartSidecarAction() {
+      const msgEl = document.getElementById("sidecarMsg");
+      const btn = document.getElementById("sidecarRestartBtn");
+      btn.disabled = true;
+      msgEl.textContent = t("正在重启桥接服务...");
+      try {
+        const res = await invoke("sidecarRestart");
+        if (res && res.ok) {
+          setManualStopFlag(false);
+          msgEl.textContent = res.message || "";
+          await refreshAll(true);
+        } else {
+          msgEl.textContent = (res && res.error) || "重启失败";
+        }
+      } catch (e) {
+        msgEl.textContent = String((e && e.message) || e);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function installSidecarAction() {
+      const msgEl = document.getElementById("sidecarMsg");
+      const btn = document.getElementById("sidecarInstallBtn");
+      btn.disabled = true;
+      msgEl.textContent = t("正在下载并校验 SHA256...");
+      try {
+        const res = await invoke("sidecarInstall");
+        if (res && res.ok) {
+          msgEl.textContent = res.message || "";
+          if (res.sidecar) renderSidecarStatus(res.sidecar);
+          await refreshSidecarAndMetrics(false);
+        } else {
+          msgEl.textContent = (res && res.error) || "安装失败";
+        }
+      } catch (e) {
+        msgEl.textContent = String((e && e.message) || e);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function runDoctorAction() {
+      const msgEl = document.getElementById("sidecarMsg");
+      const btn = document.getElementById("doctorBtn");
+      btn.disabled = true;
+      msgEl.textContent = t("正在运行自检...");
+      try {
+        const res = await invoke("doctor");
+        if (res && res.ok) {
+          renderDoctor(res);
+          const tag = res.overall === "ok" ? "✅" : (res.overall === "warn" ? "⚠️" : "❌");
+          msgEl.textContent = `${tag} ${isEnglish ? "Overall" : "总体状态"}: ${res.overall}`;
+        } else {
+          msgEl.textContent = (res && res.error) || "自检失败";
+        }
+      } catch (e) {
+        msgEl.textContent = String((e && e.message) || e);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function exportDiagnosticsAction() {
+      const msgEl = document.getElementById("sidecarMsg");
+      const btn = document.getElementById("exportDiagBtn");
+      btn.disabled = true;
+      try {
+        const res = await invoke("exportDiagnostics");
+        if (res && res.ok && res.report) {
+          const text = JSON.stringify(res.report, null, 2);
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            await navigator.clipboard.writeText(text);
+            msgEl.textContent = t("脱敏诊断报告已复制到剪贴板。");
+          } else {
+            msgEl.textContent = text.slice(0, 300);
+          }
+        } else {
+          msgEl.textContent = (res && res.error) || "导出诊断失败";
+        }
+      } catch (e) {
+        msgEl.textContent = String((e && e.message) || e);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function refreshAll(forceOverwrite, accountOverride) {
+      const mySeq = ++refreshSeq;
+      setMsg(t("正在同步状态..."));
+      const acct = accountOverride || selectedAccount || "";
+      try {
+        const [st, tg] = await Promise.all([
+          invoke("status", acct ? { account: acct } : undefined),
+          invoke("targets"),
+        ]);
+        if (mySeq !== refreshSeq) return;
+        renderStatus(st, !!forceOverwrite);
+        if (document.getElementById("panel-tasks").classList.contains("active")) loadTasks();
+        if (tg && tg.ok) renderTargets(tg);
+        await refreshSidecarAndMetrics(!hasLoadedOnce);
+        setMsg(st && st.ok ? t("状态已刷新。") : "");
+      } catch (e) {
+        if (mySeq !== refreshSeq) return;
+        setMsg(t("刷新失败：") + (e && e.message ? e.message : e));
+      }
+    }
+
+    // File authorization is stored separately and requires a process restart.
+    const fp = id => document.getElementById(id);
+    let filePolicyState = null, filePolicyBusy = false;
+    const filePolicyDirty = new Set();
+    const filePolicyEditKeys = {account:"",host:""};
+    const fpLines = id => fp(id).value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    const fpText = (zh,en) => isEnglish ? en : zh;
+    function fpRootSummary(roots, remote=false) {
+      return roots?.length ? roots.join(", ") :
+        (remote ? fpText("禁止远程文件","Remote files disabled") : fpText("仅会话目录","Conversation-only"));
+    }
+    function fpOverride(map,key,defaults) {
+      return Object.prototype.hasOwnProperty.call(map || {},key) ? map[key] : defaults;
+    }
+    function fpUpdateRunning() {
+      if (!filePolicyState) return;
+      const r=filePolicyState.running, account=fp("fpAccount").value, host=fp("fpHost").value.trim();
+      fp("fpRunning").textContent = [
+        fpText("当前全局本地：","Running global local: ") + fpRootSummary(r.local_roots),
+        fpText("当前全局远程：","Running global remote: ") + fpRootSummary(r.remote_roots,true),
+        fpText("当前账号有效目录：","Running account effective roots: ") + fpRootSummary(fpOverride(r.account_dirs,account,r.local_roots)),
+        fpText("当前主机有效目录：","Running host effective roots: ") + fpRootSummary(fpOverride(r.host_dirs,host,r.remote_roots),true),
+        fpText("单文件大小上限：","Maximum file size: ") + r.max_file_upload_bytes + " bytes",
+      ].join("\n");
+    }
+    function fpRenderOverride(scope) {
+      if(!filePolicyState) return;
+      const account=scope==="account";
+      const key=fp(account?"fpAccount":"fpHost").value.trim();
+      filePolicyEditKeys[scope]=key;
+      const values=(account?filePolicyState.saved.account_dirs:filePolicyState.saved.host_dirs)||{};
+      const has=Object.prototype.hasOwnProperty.call(values,key);
+      fp(account?"fpAccountMode":"fpHostMode").value=has?"override":"inherit";
+      const area=fp(account?"fpAccountRoots":"fpHostRoots");
+      area.value=(has?values[key]:[]).join("\n");
+      area.disabled=!has || !key;
+      fpUpdateRunning();
+    }
+    function fpRender(data,force=false) {
+      filePolicyState=data;
+      if(force) filePolicyDirty.clear();
+      if(!filePolicyDirty.has("global")){
+        fp("fpLocal").value=data.saved.local_roots.join("\n");
+        fp("fpRemote").value=data.saved.remote_roots.join("\n");
+      }
+      if(!filePolicyDirty.has("account")){
+        const select=fp("fpAccount"), key=select.value;
+        select.replaceChildren();
+        for(const id of data.accounts||[]){
+          const opt=document.createElement("option"); opt.value=id; opt.textContent=id; select.append(opt);
+        }
+        if((data.accounts||[]).includes(key)) select.value=key;
+        else if((data.accounts||[]).includes(selectedAccount)) select.value=selectedAccount;
+        else select.value=data.accounts?.[0]||"";
+        fpRenderOverride("account");
+      }
+      const hosts=fp("fpHostList");
+      hosts.replaceChildren();
+      for(const host of Object.keys(data.saved.host_dirs||{})){
+        const opt=document.createElement("option"); opt.value=host;hosts.append(opt);
+      }
+      if(!filePolicyDirty.has("host")) {
+        if(!fp("fpHost").value && Object.keys(data.saved.host_dirs||{}).length) fp("fpHost").value=Object.keys(data.saved.host_dirs)[0];
+        fpRenderOverride("host");
+      }
+      fpUpdateRunning();
+      fp("fpStatus").textContent=data.restart_required?
+        fpText("已保存配置与当前运行策略不同；需安全重启 Bridge，当前权限仍按下方运行策略。","Saved policy differs from running policy. Restart Bridge safely to apply; current permissions are shown below."):
+        fpText("保存配置与当前运行策略一致。","Saved and running policies match.");
+      for(const id of ["fpSaveGlobal","fpSaveAccount","fpSaveHost"]) fp(id).disabled=false;
+    }
+    async function loadFilePolicy(force=false) {
+      if(filePolicyBusy)return;
+      filePolicyBusy=true;
+      try{
+        const result=await invoke("filePolicy",{});
+        if(!result?.ok)throw Error(result?.error||"Unavailable");
+        fpRender(result,force);
+      }catch(e){fp("fpStatus").textContent=fpText("读取文件权限失败：","Could not read file policy: ")+e.message;}
+      finally{filePolicyBusy=false;}
+    }
+    async function saveFilePolicy(scope){
+      if(filePolicyBusy||!filePolicyState)return;
+      let payload;
+      if(scope==="global") payload={scope,local_roots:fpLines("fpLocal"),remote_roots:fpLines("fpRemote")};
+      else {
+        const account=scope==="account", inherit=fp(account?"fpAccountMode":"fpHostMode").value==="inherit";
+        payload={scope,inherit,roots:inherit?[]:fpLines(account?"fpAccountRoots":"fpHostRoots")};
+        payload[account?"account":"host"]=fp(account?"fpAccount":"fpHost").value.trim();
+      }
+      filePolicyBusy=true;
+      const btn=fp(scope==="global"?"fpSaveGlobal":scope==="account"?"fpSaveAccount":"fpSaveHost");
+      btn.disabled=true;
+      let saved=false;
+      try{
+        const result=await invoke("saveFilePolicy",payload);
+        if(!result?.ok)throw Error(result?.error||"Unavailable");
+        saved=true;
+        filePolicyDirty.delete(scope);
+        fp("fpStatus").textContent=fpText("已保存；运行中的权限未改变，需重启后生效。","Saved; running permissions are unchanged until restart.");
+        const fresh=await invoke("filePolicy",{});
+        if(fresh?.ok)fpRender(fresh);
+      }catch(e){fp("fpStatus").textContent=(saved?
+        fpText("已保存，但重新读取失败；运行权限未变更：","Saved, but reloading failed; running policy is unchanged: "):
+        fpText("未确认文件权限保存成功：","File policy save not confirmed: "))+e.message;}
+      finally{filePolicyBusy=false;btn.disabled=false;}
+    }
+    fp("fpReload").onclick=()=>loadFilePolicy(true);
+    fp("fpSaveGlobal").onclick=()=>saveFilePolicy("global");
+    fp("fpSaveAccount").onclick=()=>saveFilePolicy("account");
+    fp("fpSaveHost").onclick=()=>saveFilePolicy("host");
+    for(const id of ["fpLocal","fpRemote"]) fp(id).oninput=()=>filePolicyDirty.add("global");
+    function fpChangeOverride(scope) {
+      if(filePolicyDirty.has(scope)){
+        fp(scope==="account"?"fpAccount":"fpHost").value=filePolicyEditKeys[scope];
+        fp("fpStatus").textContent=fpText("请先保存本项，或重新读取放弃编辑，再切换目标。","Save this override or reload to discard edits before switching.");
+        return;
+      }
+      fpRenderOverride(scope);
+    }
+    fp("fpAccount").onchange=()=>fpChangeOverride("account");
+    fp("fpHost").onchange=()=>fpChangeOverride("host");
+    for(const scope of ["account","host"]){
+      const mode=fp(scope==="account"?"fpAccountMode":"fpHostMode"), roots=fp(scope==="account"?"fpAccountRoots":"fpHostRoots");
+      mode.onchange=()=>{filePolicyDirty.add(scope);roots.disabled=mode.value==="inherit";};
+      roots.oninput=()=>filePolicyDirty.add(scope);
+    }
+
+    async function saveSettings() {
+      const target = document.getElementById("targetSelect").value;
+      // 按投递模式自动关联 backend / reply_transport
+      const mode = currentMode || "mail";
+      const nextBackend = mode === "terminal" ? "cli_terminal" : "cli_orchestration";
+      const nextTransport = mode === "direct" ? "direct" : "mail";
+      // 终端直连不涉及 Bot：群协作强制关闭落盘（与 UI 自动反选双重兜底）
+      const collabValue = mode === "terminal"
+        ? false
+        : document.getElementById("groupCollabToggle").checked;
+      const payload = {
+        account_id: selectedAccount || undefined,
+        default_terminal: target,
+        backend: nextBackend,
+        group_trigger: document.getElementById("mentionToggle").checked ? "mention_only" : "always",
+        group_isolation: document.getElementById("isoSelect").value,
+        bot_name: document.getElementById("botNameInput").value.trim() || "Orca",
+        orchestration_from: document.getElementById("fromInput").value.trim(),
+        // A 档：当前账号直投参数
+        system_prompt: document.getElementById("systemPromptInput").value,
+        context_dir: document.getElementById("contextDirInput").value,
+        bridge_directives: document.getElementById("bridgeDirectivesToggle").checked,
+        followups_enabled: document.getElementById("followupsToggle").checked,
+        aggregate_turn_replies: document.getElementById("aggregateToggle").checked,
+        group_collab: collabValue,
+        reply_context_messages: Number(document.getElementById("contextMsgsInput").value) || 0,
+        reply_context_max_chars: Number(document.getElementById("contextCharsInput").value) || 500,
+        wait_timeout_ms: Number(document.getElementById("timeoutMsInput").value) || 600000,
+        safety_mode: document.getElementById("safetyModeSelect").value,
+        reply_transport: nextTransport,
+        output_dir: document.getElementById("outputDirInput").value,
+      };
+      const btn = document.getElementById("saveBtn");
+      btn.disabled = true;
+      setMsg(t("正在保存..."));
+      try {
+        const res = await invoke("saveSettings", payload);
+        if (res && res.ok) {
+          formDirty = false;
+          let msg = `${t("已保存至 {path} 并热生效。").replace("{path}", res.saved)}`;
+          const ss = res && res.soul_sync;
+          if (ss && !ss.error) {
+            if (ss.changed) {
+              msg += ` ${t("已按「{mode}」模式同步 {bot} 的 SOUL 协作约定。")
+                .replace("{mode}", ss.mode)
+                .replace("{bot}", ss.bot)}`;
+            } else if (ss.skipped) {
+              msg += ` ${t("SOUL 同步跳过：")}${ss.skipped}`;
+            }
+          } else if (ss && ss.error) {
+            msg += ` ${t("SOUL 同步失败：")}${ss.error}`;
+          }
+          await refreshAll(true);
+          setMsg(msg);
+        } else {
+          setMsg(t("保存失败：") + ((res && res.error) || t("未知错误")));
+        }
+      } catch (e) {
+        setMsg(t("保存失败：") + (e && e.message ? e.message : e));
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function currentMutationAccount() {
+      return lastStatus && lastStatus.ok && lastStatus.selected_account === selectedAccount &&
+        selectedAccount && lastStatus.selected_account_enabled !== false && !selectedAccountDisabled
+        ? selectedAccount : "";
+    }
+
+    function syncAccountMutationControls() {
+      const acct = currentMutationAccount();
+      const known = lastStatus && lastStatus.ok && lastStatus.selected_account === selectedAccount;
+      const configured = Boolean(known && (lastStatus.ws_bot_id || lastStatus.pending_ws_bot_id));
+      const bind = document.getElementById("pairBtn");
+      const cancel = document.getElementById("pairCancelBtn");
+      document.getElementById("pairAccountTarget").textContent = (pairState && pairState.target) || (known ? selectedAccount : "—");
+      document.getElementById("pairAccountState").textContent = !known ? t("等待加载账号状态。") :
+        !acct ? t("账号已停用，请先启用再绑定。") :
+        configured ? t("已配置企微凭证；重新绑定会替换凭证并重新连接。") : t("尚未绑定企微凭证。");
+      bind.disabled = !acct || Boolean(pairState) || newAccountAdding;
+      bind.textContent = t(pendingPairAccount && pendingPairAccount === acct ? "确认重新绑定" : configured ? "重新绑定当前企微账号" : "扫码绑定当前企微账号");
+      cancel.hidden = !(pendingPairAccount || (pairState && pairState.target));
+      cancel.disabled = Boolean(pairState && pairState.applying);
+      document.getElementById("accountSelect").disabled = Boolean(pairState && pairState.target);
+      document.getElementById("newAcctPairBtn").disabled = Boolean(pairState) || newAccountAdding;
+      document.getElementById("addAcctBtn").disabled = Boolean(pairState) || newAccountAdding || !stagedNewAcctBotId || !document.getElementById("newAcctId").value.trim();
+      document.getElementById("newAcctPairCancelBtn").hidden = !(pairState && !pairState.target);
+      document.getElementById("groupAccountTarget").textContent = known ? selectedAccount : "—";
+      document.getElementById("setupBtn").disabled = !acct || Boolean(pairState) || groupSetupInFlight;
+      document.getElementById("setupBtn").textContent = t(pendingGroupKey ? "确认写入 SOUL 并切换路由" : "写 SOUL 并切换路由");
+    }
+
+    function resetGroupConfirmation() {
+      if (pendingGroupKey) document.getElementById("setupMsg").textContent = "";
+      pendingGroupKey = "";
+      document.getElementById("setupBtn").textContent = t("写 SOUL 并切换路由");
+    }
+
+    async function setupOrchestration() {
+      const msg = document.getElementById("setupMsg");
+      const setupBtn = document.getElementById("setupBtn");
+      if (setupBtn.disabled) return;
+      const targetAcct = currentMutationAccount();
+      if (!targetAcct) {
+        msg.textContent = t("请先加载并确认当前启用的企微账号。");
+        return;
+      }
+      const relay = document.getElementById("relayBotSelect").value;
+      const group = document.getElementById("groupSelect").value || document.getElementById("groupNameInput").value.trim();
+      if (!relay) { msg.textContent = t("请先选择一个转发 Bot。"); return; }
+      if (!group) { msg.textContent = t("请选择或输入目标群名。"); return; }
+      const key = JSON.stringify([targetAcct, relay, group]);
+      if (pendingGroupKey !== key) {
+        pendingGroupKey = key;
+        setupBtn.textContent = t("确认写入 SOUL 并切换路由");
+        msg.textContent = t("再次点击确认：将为账号 {acct} 写入 {bot} 的 SOUL，默认路由切到该 Bot（Mail 模式），并启用群协作。目标群：{group}。")
+          .replace("{acct}", targetAcct).replace("{bot}", relay).replace("{group}", group);
+        return;
+      }
+      resetGroupConfirmation();
+      groupSetupInFlight = true;
+      setupBtn.disabled = true;
+      msg.textContent = t("正在配置...");
+      try {
+        const res = await invoke("setupOrchestration", { account_id: targetAcct, relay_bot: relay, group_name: group });
+        if (res && res.ok) {
+          msg.textContent = t("已配置 [{acct}]：SOUL → {soul}；默认目标 → {tgt}。")
+            .replace("{acct}", res.account_id || targetAcct).replace("{soul}", res.soul_path).replace("{tgt}", res.default_terminal) +
+            ((res.remaining_steps || []).length ? " " + (res.remaining_steps || []).join("；") : "");
+          await refreshAll(selectedAccount === targetAcct);
+        } else msg.textContent = t("配置失败：") + ((res && res.error) || t("未知错误"));
+      } catch (e) {
+        msg.textContent = t("配置异常：") + (e && e.message ? e.message : e);
+      } finally {
+        groupSetupInFlight = false;
+        syncAccountMutationControls();
+      }
+    }
+
+    function openAccounts() {
+      const tab = document.querySelector('.tab-btn[data-tab="accounts"]');
+      if (tab) tab.click();
+    }
+
+    function openCreateBot() {
+      openAccounts();
+      const details = document.getElementById("createBotDetails");
+      details.open = true;
+      document.getElementById("newBotNameInput").focus();
+    }
+
+    function refreshCreationTargets(result) {
+      // renderTargets prefers the persisted route in dataset.current; preserve unsaved selection.
+      const target = document.getElementById("targetSelect");
+      const before = target.dataset.current;
+      target.dataset.current = target.value;
+      try {
+        renderTargets(result);
+      } finally {
+        if (before === undefined) delete target.dataset.current;
+        else target.dataset.current = before;
+      }
+    }
+
+    async function createBridgeBot() {
+      const name = document.getElementById("newBotNameInput").value.trim();
+      const viaBot = document.getElementById("createViaBotSelect").value || "";
+      const msg = document.getElementById("createBotMsg");
+      const btn = document.getElementById("createBotBtn");
+      if (btn.disabled) return;
+      if (!name) {
+        msg.textContent = t("请先填写新 Bot 名称。");
+        return;
+      }
+      if (!/^[A-Za-z0-9._-]+$/.test(name)) {
+        msg.textContent = t("Bot 名称只允许字母、数字、点、短横线、下划线。");
+        return;
+      }
+      const targetAcct = selectedAccount || undefined;
+      const myCreateSeq = ++createSeq;
+      btn.disabled = true;
+      msg.textContent = `${t("正在请求现有 Bot 提议创建 ")}${name}...`;
+      const botTarget = "bot:" + name;
+      let res;
+      try {
+        // Verify the target is not already present; never mistake an existing Bot for newly created.
+        const before = await invoke("targets");
+        if (myCreateSeq !== createSeq) return;
+        if (!before || !before.ok) {
+          msg.textContent = t("无法刷新 Orca Bot 列表，请刷新后重试。");
+          btn.disabled = false;
+          return;
+        }
+        const bots = (before.data && before.data.bots) || [];
+        if (bots.some(b => b.target === botTarget)) {
+          refreshCreationTargets(before);
+          msg.textContent = t("已存在同名 Orca Bot，可直接在路由或群协作中选择。");
+          btn.disabled = false;
+          return;
+        }
+        if (bots.length === 0 || (viaBot && !bots.some(b => b.target === viaBot))) {
+          refreshCreationTargets(before);
+          msg.textContent = t(bots.length ? "所选 Orca Bot 已不可用，请重新选择。" : "没有可发起申请的 Orca Bot，请先在 Orca 中创建一个。");
+          btn.disabled = false;
+          return;
+        }
+        res = await invoke("createBot", {
+          account_id: targetAcct,
+          bot_name: name,
+          via_bot: viaBot,
+          purpose: t("负责接收企业微信桥接投递的消息，处理用户请求并返回结果。"),
+        });
+      } catch (e) {
+        if (myCreateSeq !== createSeq) return;
+        btn.disabled = false;
+        msg.textContent = t("创建请求异常：") + (e && e.message ? e.message : e);
+        return;
+      }
+      if (myCreateSeq !== createSeq) return;
+      if (!res || !res.ok) {
+        btn.disabled = false;
+        msg.textContent = t("创建失败：") + ((res && res.error) || t("未知错误"));
+        return;
+      }
+      msg.textContent = t("创建申请已发出。请在 Orca 会话中点击 Create bot 卡片确认，等待目标列表自动刷新。");
+      if (createPollTimer) clearTimeout(createPollTimer);
+      let tries = 0;
+      const pollCreated = async () => {
+        if (myCreateSeq !== createSeq) return;
+        tries += 1;
+        if (tries > 60) {
+          createPollTimer = null;
+          btn.disabled = false;
+          msg.textContent = t("等待超时，未检测到新 Orca Bot。请在 Orca 完成确认后刷新目标列表。");
+          return;
+        }
+        try {
+          const tg = await invoke("targets");
+          if (myCreateSeq !== createSeq) return;
+          const bots = (tg && tg.ok && tg.data && tg.data.bots) || [];
+          if (bots.some(b => b.target === botTarget)) {
+            createPollTimer = null;
+            // Preserve the current form/account and only refresh selectable destinations.
+            // Route, group membership and SOUL must be configured explicitly by the user.
+            refreshCreationTargets(tg);
+            msg.textContent = t("Orca Bot 已创建：{name}。可在目标路由中选择并保存，也可用于群协作。").replace("{name}", name);
+            btn.disabled = false;
+            return;
+          }
+        } catch (_) {
+          // Transient discovery failure; retry until the bounded timeout.
+        }
+        if (myCreateSeq === createSeq) createPollTimer = setTimeout(pollCreated, 3000);
+      };
+      createPollTimer = setTimeout(pollCreated, 3000);
+    }
+
+
+    function endPairFlow() {
+      if (pollTimer) clearTimeout(pollTimer);
+      pollTimer = null;
+      pairState = null;
+      pendingPairAccount = "";
+      syncAccountMutationControls();
+    }
+
+    function cancelPair() {
+      if (pairState && pairState.applying) return;
+      const isNew = pairState && !pairState.target;
+      ++pairSeq;
+      const qr = document.getElementById(isNew ? "newAcctQrBox" : "qrBox");
+      qr.style.display = "none";
+      qr.textContent = "";
+      document.getElementById(isNew ? "newAcctPairMsg" : "pairMsg").textContent = t("已取消扫码，未提交凭证。");
+      endPairFlow();
+    }
+
+    async function runPairFlow({ applyToCurrent, targetAcct, msgEl, qrBoxEl }) {
+      if (newAccountAdding || pairState || (applyToCurrent && (!targetAcct || targetAcct !== currentMutationAccount()))) return;
+      const mySeq = ++pairSeq;
+      pairState = { target: applyToCurrent ? targetAcct : "", applying: false };
+      pendingPairAccount = "";
+      if (!applyToCurrent) stagedNewAcctBotId = "";
+      syncAccountMutationControls();
+      msgEl.textContent = t("正在请求二维码...");
+      qrBoxEl.style.display = "none";
+      qrBoxEl.textContent = "";
+      const scope = applyToCurrent ? { account_id: targetAcct } : { pair_key: "__new__" };
+      const finish = () => {
+        if (mySeq !== pairSeq) return;
+        qrBoxEl.style.display = "none";
+        qrBoxEl.textContent = "";
+        endPairFlow();
+      };
+      let res;
+      try { res = await invoke("pairStart", scope); }
+      catch (e) {
+        if (mySeq !== pairSeq) return;
+        msgEl.textContent = t("请求二维码异常：") + (e && e.message ? e.message : e);
+        finish(); return;
+      }
+      if (mySeq !== pairSeq) return;
+      if (!res || !res.ok) { msgEl.textContent = (res && res.error) || t("生成二维码失败"); finish(); return; }
+      if (res.svg) {
+        const img = document.createElement("img");
+        img.alt = applyToCurrent ? t("企业微信绑定二维码") : t("企业微信新 Bot 扫码二维码");
+        img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(res.svg);
+        qrBoxEl.appendChild(img);
+        qrBoxEl.style.display = "flex";
+      }
+      msgEl.textContent = applyToCurrent
+        ? `${t("请用企业微信扫码确认（将绑定到账号 ")}${targetAcct}${t("）...")}`
+        : t("请用企业微信扫码确认（仅暂存新凭证，不会覆盖现有账号）...");
+      let tries = 0;
+      const pollPair = async () => {
+        if (mySeq !== pairSeq) return;
+        if (++tries > 60) {
+          msgEl.textContent = applyToCurrent ? t("轮询超时，请重新点击扫码绑定。") : t("轮询超时，请重新点击「扫码获取新企微机器人凭证」。");
+          finish(); return;
+        }
+        try {
+          const st = await invoke("pairStatus", { scode: res.scode, ...scope });
+          if (mySeq !== pairSeq) return;
+          if (st && st.status === "scanned") {
+            msgEl.textContent = t("已扫码，请在手机点击确认...");
+          } else if (st && st.status === "success") {
+            if (applyToCurrent) {
+              if (selectedAccount !== targetAcct) { msgEl.textContent = t("当前账号已变更，已停止绑定；请重新发起。"); finish(); return; }
+              pairState.applying = true;
+              syncAccountMutationControls();
+              msgEl.textContent = t("正在为账号 {acct} 提交凭证，请勿切换账号。").replace("{acct}", targetAcct);
+              const applied = await invoke("pairApply", { account_id: targetAcct });
+              if (mySeq !== pairSeq) return;
+              msgEl.textContent = applied && applied.ok ? applied.message : ((applied && applied.error) || t("写入失败"));
+              await refreshAll(false, targetAcct);
+            } else {
+              stagedNewAcctBotId = st.bot_id || "";
+              const label = stagedNewAcctBotId ? `（Bot ID: ${stagedNewAcctBotId}）` : "";
+              msgEl.textContent = `${t("扫码成功")}${label}${t("，凭证已暂存且未覆盖现有账号。请填写上方账号 ID 后点击「新增企微账号」完成添加。")}`;
+            }
+            finish(); return;
+          } else if (st && ["expired", "failed", "error"].includes(st.status)) {
+            msgEl.textContent = st.status === "expired" ? t("二维码已过期，请重试。") : (st.reason || t("绑定失败"));
+            finish(); return;
+          }
+        } catch (e) {
+          if (mySeq !== pairSeq) return;
+          msgEl.textContent = t("查询扫码状态异常：") + (e && e.message ? e.message : e);
+          finish(); return;
+        }
+        if (mySeq === pairSeq) pollTimer = setTimeout(pollPair, 3000);
+      };
+      pollTimer = setTimeout(pollPair, 3000);
+    }
+
+    function startPair() {
+      if (pairState || newAccountAdding) return;
+      const targetAcct = currentMutationAccount();
+      const msg = document.getElementById("pairMsg");
+      if (!targetAcct) { msg.textContent = t("请先加载并确认当前启用的企微账号。"); return; }
+      const configured = Boolean(lastStatus.ws_bot_id || lastStatus.pending_ws_bot_id);
+      if (configured && pendingPairAccount !== targetAcct) {
+        pendingPairAccount = targetAcct;
+        msg.textContent = t("再次点击确认：扫码成功后将替换账号 {acct} 的现有企微凭证并重新连接。").replace("{acct}", targetAcct);
+        syncAccountMutationControls();
+        return;
+      }
+      return runPairFlow({ applyToCurrent: true, targetAcct, msgEl: msg, qrBoxEl: document.getElementById("qrBox") });
+    }
+
+    function startNewAccountPair() {
+      if (newAccountAdding || pairState) return;
+      if (pendingPairAccount) { pendingPairAccount = ""; document.getElementById("pairMsg").textContent = ""; }
+      return runPairFlow({ applyToCurrent: false, msgEl: document.getElementById("newAcctPairMsg"), qrBoxEl: document.getElementById("newAcctQrBox") });
+    }
+
+    async function addAccount() {
+      if (newAccountAdding) return;
+      if (pairState) {
+        document.getElementById("addAcctMsg").textContent = t("请先完成或取消当前扫码。");
+        return;
+      }
+      const id = document.getElementById("newAcctId").value.trim();
+      const bot_name = document.getElementById("newAcctBotName").value.trim();
+      const default_terminal = document.getElementById("newAcctTarget").value.trim();
+      const msg = document.getElementById("addAcctMsg");
+      if (!id) {
+        msg.textContent = t("请先填写账号 ID（如 ops）。");
+        return;
+      }
+      if (!stagedNewAcctBotId) {
+        msg.textContent = t("请先完成新企微机器人扫码。");
+        return;
+      }
+      newAccountAdding = true;
+      syncAccountMutationControls();
+      msg.textContent = t("正在新增企微账号...");
+      try {
+        const res = await invoke("addAccount", { id, bot_name, default_terminal });
+        if (res && res.ok) {
+          msg.textContent = res.message + (res.warning ? " " + res.warning : "");
+          stagedNewAcctBotId = "";
+          document.getElementById("newAcctId").value = "";
+          document.getElementById("newAcctBotName").value = "";
+          document.getElementById("newAcctTarget").value = "";
+          const newAcctQrBox = document.getElementById("newAcctQrBox");
+          newAcctQrBox.style.display = "none";
+          newAcctQrBox.textContent = "";
+          document.getElementById("newAcctPairMsg").textContent = "";
+          await refreshAll(false);
+        } else {
+          msg.textContent = t("添加失败：") + ((res && res.error) || t("未知错误"));
+        }
+      } catch (e) {
+        msg.textContent = t("添加异常：") + (e && e.message ? e.message : e);
+      } finally {
+        newAccountAdding = false;
+        syncAccountMutationControls();
+      }
+    }
+
+
+    // 用缓存的状态直接重绘动态区域，避免重新请求，也不覆盖用户尚未保存的表单输入。
+    function rerenderLocalizedDynamic() {
+      if (lastStatus) {
+        const dirty = formDirty;
+        const loaded = hasLoadedOnce;
+        renderStatus(lastStatus, false);
+        formDirty = dirty;
+        hasLoadedOnce = loaded;
+      }
+      if (lastTargets) {
+        const sel = document.getElementById("targetSelect");
+        const chosen = sel.value;
+        const prevCurrent = sel.dataset.current;
+        // renderTargets 优先使用 dataset.current；临时指向当前选择，避免把未保存的选择改回去。
+        sel.dataset.current = chosen;
+        renderTargets(lastTargets);
+        if (prevCurrent === undefined) delete sel.dataset.current;
+        else sel.dataset.current = prevCurrent;
+      }
+      if (lastSidecar) {
+        renderSidecarStatus(lastSidecar);
+      }
+      if (lastMetrics) {
+        renderMetrics(lastMetrics);
+      }
+      if (lastDoctor) {
+        renderDoctor(lastDoctor);
+      }
+    }
+
+    function syncLocale(opts) {
+      const rerender = !!(opts && opts.rerender);
+      const next = resolveLocale();
+      const nextEnglish = next.startsWith("en");
+      lang = next;
+      if (nextEnglish === isEnglish) return false;
+      isEnglish = nextEnglish;
+      applyStaticI18n();
+      if (rerender && (hasLoadedOnce || lastStatus || lastTargets || lastSidecar || lastMetrics || lastDoctor)) {
+        rerenderLocalizedDynamic();
+      } else if (rerender) {
+        // 尚未拿到状态时，静态文案已更新；动态区域保持初始占位即可。
+      }
+      return true;
+    }
+
+    ["targetSelect", "fromInput", "mentionToggle", "isoSelect", "botNameInput",
+     "systemPromptInput", "contextDirInput", "bridgeDirectivesToggle", "followupsToggle", "aggregateToggle",
+     "groupCollabToggle",
+     "contextMsgsInput", "contextCharsInput", "timeoutMsInput", "safetyModeSelect", "outputDirInput"].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener("change", () => { formDirty = true; });
+      el.addEventListener("input", () => { formDirty = true; });
+    });
+
+    // 投递模式切换：联动过滤目标下拉 + 刷新通路预览
+    document.querySelectorAll("#modeGrid .mode-card").forEach(c => {
+      c.addEventListener("click", () => {
+        setRouteMode(c.dataset.mode);
+        formDirty = true;
+        // 重新填充目标下拉（按新模式过滤 optgroup）
+        if (lastTargets) renderTargets(lastTargets);
+      });
+    });
+
+    // 目标变化：实时刷新通路预览
+    document.getElementById("targetSelect").addEventListener("change", () => {
+      formDirty = true;
+      renderRoutePreview();
+    });
+
+    // 群协作开关变化：同步刷新通路预览（预览在「账号与路由」页，开关在「Agent 与触发」页）
+    document.getElementById("groupCollabToggle").addEventListener("change", () => {
+      renderRoutePreview();
+    });
+
+    // Tab 切换
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        const panel = document.getElementById("panel-" + btn.dataset.tab);
+        if (panel) panel.classList.add("active");
+        if (btn.dataset.tab === "sessions") refreshSessions();
+        if (btn.dataset.tab === "stats") refreshStats();
+        if (btn.dataset.tab === "tasks") { updateFilters(); loadTasks(); }
+        if (btn.dataset.tab === "agent" && !filePolicyState) loadFilePolicy();
+      });
+    });
+
+    const statsRefreshBtn = document.getElementById("statsRefreshBtn");
+    if (statsRefreshBtn) statsRefreshBtn.addEventListener("click", refreshStats);
+
+    let pendingDisableAcct = "";
+    let pendingDisableTimer = null;
+
+    function resetPendingDisable() {
+      pendingDisableAcct = "";
+      if (pendingDisableTimer) {
+        clearTimeout(pendingDisableTimer);
+        pendingDisableTimer = null;
+      }
+      const btn = document.getElementById("acctEnabledBtn");
+      if (btn && !selectedAccountDisabled) {
+        btn.textContent = t("停用此账号");
+      }
+    }
+
+    async function toggleAccountEnabled() {
+      const acct = selectedAccount;
+      if (!acct) return;
+      const enable = selectedAccountDisabled;
+      const btn = document.getElementById("acctEnabledBtn");
+      // Orca 插件运行在沙盒 iframe 内，window.confirm() 会被静默拦截并返回 false；
+      // 改为 5 秒内二次点击确认，既防误触又不依赖浏览器弹窗。
+      if (!enable) {
+        if (pendingDisableAcct !== acct) {
+          resetPendingDisable();
+          pendingDisableAcct = acct;
+          btn.textContent = t("确认停用？");
+          setMsg(t("再次点击「确认停用？」将停用账号 {acct}（断开企微连接，保留凭证，可随时重新启用）。").replace("{acct}", acct));
+          pendingDisableTimer = setTimeout(() => {
+            if (pendingDisableAcct === acct) resetPendingDisable();
+          }, 5000);
+          return;
+        }
+        resetPendingDisable();
+      } else {
+        resetPendingDisable();
+      }
+      btn.disabled = true;
+      setMsg(t("正在切换账号启用状态..."));
+      try {
+        const res = await invoke("setAccountEnabled", { account_id: acct, enabled: enable });
+        const note = (res && (res.message || res.error)) || "";
+        await refreshAll(true, acct);
+        if (note) setMsg(note);
+        else if (!res || !res.ok) setMsg(t("切换账号启用状态失败：") + "");
+      } catch (e) {
+        setMsg(t("切换账号启用状态失败：") + (e && e.message ? e.message : e));
+      } finally {
+        btn.disabled = false;
+      }
+    }
+    document.getElementById("acctEnabledBtn").addEventListener("click", toggleAccountEnabled);
+
+    document.getElementById("accountSelect").addEventListener("change", (e) => {
+      if (pairState && pairState.target) { e.target.value = pairState.target; return; }
+      resetPendingDisable();
+      if (pendingPairAccount) cancelPair();
+      resetGroupConfirmation();
+      document.getElementById("setupMsg").textContent = "";
+      selectedAccount = e.target.value;
+      syncAccountMutationControls();
+      formDirty = false;
+      refreshAll(true, selectedAccount);
+    });
+    document.getElementById("refreshBtn").addEventListener("click", () => refreshAll(false));
+    document.getElementById("saveBtn").addEventListener("click", saveSettings);
+    document.getElementById("setupBtn").addEventListener("click", setupOrchestration);
+    document.getElementById("createBotBtn").addEventListener("click", createBridgeBot);
+    document.getElementById("openCreateBotBtn").addEventListener("click", openCreateBot);
+    document.getElementById("manageAccountsBtn").addEventListener("click", openAccounts);
+    document.getElementById("pairBtn").addEventListener("click", startPair);
+    document.getElementById("pairCancelBtn").addEventListener("click", cancelPair);
+    document.getElementById("newAcctPairCancelBtn").addEventListener("click", cancelPair);
+    ["relayBotSelect", "groupSelect", "groupNameInput"].forEach(id => {
+      document.getElementById(id).addEventListener("change", resetGroupConfirmation);
+      document.getElementById(id).addEventListener("input", resetGroupConfirmation);
+    });
+    document.getElementById("newAcctPairBtn").addEventListener("click", startNewAccountPair);
+    document.getElementById("addAcctBtn").addEventListener("click", addAccount);
+    document.getElementById("newAcctId").addEventListener("input", syncAccountMutationControls);
+    const autoStartEl = document.getElementById("autoStartToggle");
+    if (autoStartEl) {
+      autoStartEl.checked = getAutoStartPref();
+      autoStartEl.addEventListener("change", (e) => {
+        setAutoStartPref(Boolean(e.target.checked));
+        if (e.target.checked) setManualStopFlag(false);
+      });
+    }
+    document.getElementById("sidecarStartBtn").addEventListener("click", () => startSidecarAction(false));
+    document.getElementById("sidecarInstallBtn").addEventListener("click", installSidecarAction);
+    const copySetupEl = document.getElementById("sidecarCopySetupBtn");
+    if (copySetupEl) {
+      copySetupEl.addEventListener("click", async () => {
+        const msgEl = document.getElementById("sidecarMsg");
+        const rawBin = lastSidecar && lastSidecar.binary_path ? String(lastSidecar.binary_path) : "";
+        const bin = rawBin && !rawBin.includes("<") ? (rawBin.includes(" ") ? `"${rawBin}"` : rawBin) : "wecom-orca-bridge";
+        const cmd = `${bin} setup`;
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            await navigator.clipboard.writeText(cmd);
+          }
+          msgEl.textContent = `${t("已复制初始化命令，请在终端运行以生成 config.toml：")}${cmd}`;
+        } catch (_) {
+          msgEl.textContent = cmd;
+        }
+      });
+    }
+    document.getElementById("sidecarRestartBtn").addEventListener("click", restartSidecarAction);
+    document.getElementById("sidecarStopBtn").addEventListener("click", stopSidecarAction);
+    document.getElementById("doctorBtn").addEventListener("click", runDoctorAction);
+    document.getElementById("exportDiagBtn").addEventListener("click", exportDiagnosticsAction);
+    const sessionsRefreshEl = document.getElementById("sessionsRefreshBtn");
+    if (sessionsRefreshEl) sessionsRefreshEl.addEventListener("click", refreshSessions);
+    applyStaticI18n();
+    [50, 150, 300, 600, 1200, 2500].forEach(ms => {
+      setTimeout(() => syncLocale({ rerender: true }), ms);
+    });
+    window.addEventListener("focus", () => syncLocale({ rerender: true }));
+    document.addEventListener("visibilitychange", () => syncLocale({ rerender: true }));
+    if (window.orca && typeof window.orca.on === "function") {
+      try { window.orca.on("locale", () => syncLocale({ rerender: true })); } catch (_) {}
+    }
+    refreshAll(true);
+  </script>
+</body>
+</html>

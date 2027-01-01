@@ -1,0 +1,121 @@
+name: Orca Marketplace (optional)
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_tag:
+        description: "Source release tag (required to publish; e.g. v1.0.0). Empty = selected commit preview."
+        required: false
+        type: string
+        default: ""
+      publish_to_marketplace:
+        description: "Publish a validated release to the configured Orca community plugin repository"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  # Same pinned Orca source as the official catalog validator; update deliberately.
+  ORCA_VALIDATOR_REF: 88880fca7a49a39600008bfbea9bde5e45b84992
+
+concurrency:
+  group: orca-marketplace
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      source_commit: ${{ steps.source.outputs.commit }}
+    steps:
+      - name: Check publication prerequisites
+        if: inputs.publish_to_marketplace
+        env:
+          SOURCE_TAG: ${{ inputs.source_tag }}
+          POLICY_CONFIRMED: ${{ vars.ORCA_MARKETPLACE_POLICY_CONFIRMED }}
+          MARKET_REPO: ${{ vars.ORCA_MARKETPLACE_REPOSITORY }}
+        run: |
+          [[ "$POLICY_CONFIRMED" == "true" ]] || { echo "Orca licensing policy confirmation required."; exit 1; }
+          [[ "$SOURCE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "A stable source release tag is required."; exit 1; }
+          [[ -n "$MARKET_REPO" ]] || { echo "Set ORCA_MARKETPLACE_REPOSITORY."; exit 1; }
+
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.source_tag || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Prepare root-level plugin from selected source
+        id: source
+        env:
+          SOURCE_TAG: ${{ inputs.source_tag }}
+        run: |
+          python .github/scripts/orca_marketplace.py prepare --out-dir marketplace-dist/plugin --source-repository "$GITHUB_REPOSITORY" --source-tag "$SOURCE_TAG"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          python tests/orca_marketplace_smoke.py
+
+      - name: Check out the pinned Orca validator
+        uses: actions/checkout@v5
+        with:
+          repository: stablyai/orca
+          ref: ${{ env.ORCA_VALIDATOR_REF }}
+          path: orca-validator
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: orca-validator/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: orca-validator/pnpm-lock.yaml
+      - name: Run the official Orca validator
+        working-directory: orca-validator
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm run build:packages
+          pnpm validate:plugin "$GITHUB_WORKSPACE/marketplace-dist/plugin"
+
+      - name: Upload marketplace candidate (no publication)
+        uses: actions/upload-artifact@v7
+        with:
+          name: orca-marketplace-candidate
+          path: marketplace-dist/plugin/
+          if-no-files-found: error
+
+  publish:
+    if: inputs.publish_to_marketplace
+    needs: prepare
+    runs-on: ubuntu-latest
+    environment: orca-marketplace
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.prepare.outputs.source_commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v8
+        with:
+          name: orca-marketplace-candidate
+          path: marketplace-dist/plugin/
+      - name: Publish dedicated community repository
+        env:
+          GH_TOKEN: ${{ secrets.ORCA_MARKETPLACE_TOKEN }}
+          PUBLISH_TO_MARKETPLACE: ${{ inputs.publish_to_marketplace }}
+          ORCA_MARKETPLACE_POLICY_CONFIRMED: ${{ vars.ORCA_MARKETPLACE_POLICY_CONFIRMED }}
+          MARKET_REPO: ${{ vars.ORCA_MARKETPLACE_REPOSITORY }}
+          SOURCE_TAG: ${{ inputs.source_tag }}
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          python .github/scripts/orca_marketplace.py publish --candidate marketplace-dist/plugin --source-repository "$GITHUB_REPOSITORY" --source-tag "$SOURCE_TAG" --destination "$MARKET_REPO"

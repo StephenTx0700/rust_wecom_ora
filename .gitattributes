@@ -1,0 +1,18 @@
+# 统一换行符为 LF（覆盖 core.autocrlf=true 的 CRLF 转换，消除跨平台换行噪音）
+* text=auto eol=lf
+
+# 二进制文件不做换行转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.exe binary
+*.dll binary
+*.7z binary
+*.zip binary
+*.wasm binary
+
+# Preserve upstream notice whitespace verbatim.
+THIRD_PARTY_NOTICES.txt -whitespace

@@ -1,0 +1,78 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "id": "wecom-orca-bridge",
+  "publisher": "stephentx0700",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "repository": "https://github.com/StephenTx0700/rust_wecom_ora",
+  "name": "企业微信 Bridge",
+  "version": "1.0.0",
+  "description": "在 Orca 桌面端管理企业微信连接与扫码账号、独立 Bot 路由、群协作、任务进度和恢复、会话统计及文件目录权限（对接本机 Bridge，原生在线状态栏）。个人非商业及许可允许的组织免费使用全部功能，无试用期或付费功能锁；商业使用另行授权。PolyForm Noncommercial 1.0.0。",
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "worker.js",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "capabilities": [
+    { "kind": "workspace:read" },
+    { "kind": "storage:own" }
+  ],
+  "icon": "assets/icon.png",
+  "cover": {
+    "path": "assets/cover.png",
+    "alt": "企业微信 Bridge：企微发起任务、Orca Agent 执行、结果原路回传（演示数据）"
+  },
+  "screenshots": [
+    {
+      "path": "assets/shot-1-overview.png",
+      "alt": "概览健康监控与账号管理：独立绑定、重绑确认及原生在线状态栏",
+      "caption": "健康检查与企微账号绑定"
+    },
+    {
+      "path": "assets/shot-2-routing.png",
+      "alt": "账号独立路由配置、Mail 与 Direct 以及终端直连模式、独立新建 Orca Bot",
+      "caption": "三种投递方式与 Orca Bot 管理"
+    },
+    {
+      "path": "assets/shot-3-group.png",
+      "alt": "群协作：选现有转发 Bot 与目标群，明确确认 SOUL、默认路由与群协作变更",
+      "caption": "按账号配置群协作"
+    },
+    {
+      "path": "assets/shot-4-stats.png",
+      "alt": "任务中心：按编号查询，观察已确认的 Agent 工具进度、执行及回传状态",
+      "caption": "任务跟踪、进度查询与恢复"
+    },
+    {
+      "path": "assets/shot-5-sessions.png",
+      "alt": "独立企微会话与 Orca 会话绑定、近七日接收及回传统计",
+      "caption": "会话记录与运行统计"
+    },
+    {
+      "path": "assets/shot-6-agent.png",
+      "alt": "Agent 执行配置与文件目录权限：本地、远程、账号与主机策略及生效提示",
+      "caption": "Agent 配置与文件权限"
+    }
+  ],
+  "contributes": {
+    "statusBarItems": [
+      {
+        "id": "wecom-connection",
+        "text": "企微: 检查中",
+        "icon": "bot",
+        "tone": "neutral",
+        "tooltip": "正在检查企业微信连接状态"
+      }
+    ],
+    "panels": [
+      {
+        "id": "wecom-bridge",
+        "title": "企业微信 Bridge",
+        "icon": "plug",
+        "entry": "index.html",
+        "ui": "html"
+      }
+    ]
+  }
+}
