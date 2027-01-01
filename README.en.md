@@ -19,7 +19,7 @@ Install Orca Desktop and its CLI. The plugin requires Orca 1.4.248 or newer.
 
 **Option 1: Full release package (recommended)**
 
-Download the archive for your platform from [GitHub Releases](https://github.com/StephenTx0700/rust_wecom_orca/releases), extract it and enter its root directory:
+Download the archive for your platform from [GitHub Releases](https://github.com/StephenTx0700/wecom_orca/releases), extract it and enter its root directory:
 
 | Platform | Start |
 |---|---|

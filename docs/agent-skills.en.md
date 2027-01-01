@@ -6,7 +6,7 @@ The Skill enables an external Agent to install, configure, inspect and maintain 
 
 ## 1. Install
 
-**First-time installation (recommended): download only the complete platform archive.** Choose your OS at the matching [GitHub Release](https://github.com/StephenTx0700/rust_wecom_orca/releases), verify its SHA256 and extract it. It contains the native Bridge, an installable Orca plugin folder, scripts, the Skill folder and an importable Skill ZIP.
+**First-time installation (recommended): download only the complete platform archive.** Choose your OS at the matching [GitHub Release](https://github.com/StephenTx0700/wecom_orca/releases), verify its SHA256 and extract it. It contains the native Bridge, an installable Orca plugin folder, scripts, the Skill folder and an importable Skill ZIP.
 
 Give the extracted full directory to the external Agent. From the full bundle root install the Skill with Python 3.10+ (python3 where appropriate):
 

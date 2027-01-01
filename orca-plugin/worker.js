@@ -26,7 +26,7 @@ const MANAGED_BIN_DIR = path.join(BRIDGE_HOME, "bin");
 const MANAGED_LOG_DIR = path.join(BRIDGE_HOME, "logs");
 const MANAGED_LOG_FILE = path.join(MANAGED_LOG_DIR, "bridge.log");
 const SIDECAR_PID_FILE = path.join(BRIDGE_HOME, "sidecar.pid");
-const RELEASE_REPO = "StephenTx0700/rust_wecom_orca";
+const RELEASE_REPO = "StephenTx0700/wecom_orca";
 const MAX_ARCHIVE_BYTES = 150 * 1024 * 1024;
 const ALLOWED_RELEASE_HOSTS = new Set([
   "github.com",

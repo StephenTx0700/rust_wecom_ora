@@ -136,7 +136,7 @@ python tests/bridge_soak_monitor.py --out data/acceptance/soak.jsonl --samples 1
 
 ## 5. CI 与发行包
 
-[GitHub Actions](https://github.com/StephenTx0700/rust_wecom_orca/actions) 手动运行只出构建产物；正式发布使用新的 `vX.Y.Z` 推送事件。Cargo、Cargo.lock 项目版本、插件 manifest 和 Tag 一致。
+[GitHub Actions](https://github.com/StephenTx0700/wecom_orca/actions) 手动运行只出构建产物；正式发布使用新的 `vX.Y.Z` 推送事件。Cargo、Cargo.lock 项目版本、插件 manifest 和 Tag 一致。
 
 | 目标 | 完整包 |
 |---|---|

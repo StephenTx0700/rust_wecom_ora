@@ -6,7 +6,7 @@ Orca 1.4.248+。插件管理本机 Rust Bridge、企微连接及任务，不替�
 
 ## 安装
 
-1. 从 [GitHub Releases](https://github.com/StephenTx0700/rust_wecom_orca/releases) 下载并解压 `wecom-orca-bridge-orca-plugin.zip`。
+1. 从 [GitHub Releases](https://github.com/StephenTx0700/wecom_orca/releases) 下载并解压 `wecom-orca-bridge-orca-plugin.zip`。
 2. Orca 插件管理中安装解压目录，或执行 `orca plugin install <目录>`，按提示确认权限。
 3. 打开「企业微信 Bridge」。已有 Bridge 会自动识别；无二进制时点击下载并安装，自动下载与插件版本匹配的正式 Bridge，并验证 Release SHA256 与二进制版本。
 4. 缺配置时，在终端运行 `wecom-orca-bridge setup --config <配置路径>`，按向导扫码，再回面板启动。
@@ -47,7 +47,7 @@ Orca 1.4.248+。插件管理本机 Rust Bridge、企微连接及任务，不替�
 - 管理 API 仅回环访问；管理令牌不暴露给前端。排障记录进程 PID、构建 Git SHA 和实际 SHA256。
 - 运行中需要升级时先确认任务完成、备份、优雅停止再替换，不强杀或覆盖数据库。
 
-完整使用与技术文档见 [项目仓库](https://github.com/StephenTx0700/rust_wecom_orca) 对应发行标签的 README、使用指南和 BUILD。
+完整使用与技术文档见 [项目仓库](https://github.com/StephenTx0700/wecom_orca) 对应发行标签的 README、使用指南和 BUILD。
 
 ## 授权
 
