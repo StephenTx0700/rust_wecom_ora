@@ -243,7 +243,9 @@ async fn direct_prompt_and_file_policy_share_only_the_conversation_artifact_dire
     use wecom_orca_bridge::config::ReplyTransport;
     use wecom_orca_bridge::orca::{FileMarkPolicy,parse_file_marks_ordered};
     let temp=tempfile::tempdir().unwrap();
-    let output=temp.path().join("out");
+    // Use the real host temp path: macOS may expose it via a /var symlink.
+    let base=std::fs::canonicalize(temp.path()).unwrap();
+    let output=base.join("out");
     std::fs::create_dir(&output).unwrap();
     let id=format!("orca-{}",uuid::Uuid::new_v4());
     let expected=output.join("wecom-sessions").join(&id);
@@ -264,7 +266,7 @@ async fn direct_prompt_and_file_policy_share_only_the_conversation_artifact_dire
     assert!(expected.is_dir());
     let file=expected.join("report.txt");
     std::fs::write(&file,b"report").unwrap();
-    let policy=FileMarkPolicy::for_bridge(&temp.path().join("attachments").join(&id),1024,&[])
+    let policy=FileMarkPolicy::for_bridge(&base.join("attachments").join(&id),1024,&[])
         .with_session_output(output.to_str().unwrap(),&id);
     let marks=parse_file_marks_ordered(&format!("FILE: {}",file.display()),&policy,false);
     assert_eq!(marks.items.len(),1);
