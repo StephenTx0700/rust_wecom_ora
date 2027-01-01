@@ -3,7 +3,7 @@ name: wecom-orca
 description: Install, configure, verify and troubleshoot the WeComOrca bridge and Orca desktop plugin, connect Enterprise WeChat accounts, choose an Orca Agent or Bot route, and safely manage the local Bridge. Use when a user wants their coding Agent to set up or operate WeComOrca. Use also for 企业微信、企微扫码绑定、Orca Bridge 安装和运维. Do not use for ordinary coding tasks merely received through WeCom.
 license: PolyForm-Noncommercial-1.0.0
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Configure and operate WeComOrca

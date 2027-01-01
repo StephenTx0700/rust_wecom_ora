@@ -1,6 +1,6 @@
 # 商业授权 / Commercial licensing
 
-WeComOrca v1.0.0 采用 [PolyForm Noncommercial 1.0.0](LICENSE)，源码可见，不属于 OSI 定义的开源许可。
+WeComOrca v1.0.1 采用 [PolyForm Noncommercial 1.0.0](LICENSE)，源码可见，不属于 OSI 定义的开源许可。
 
 符合 LICENSE 条款的个人非商业使用及许可允许的非商业组织，均可免费安装并使用全部功能，无试用期限、付费功能锁或软件许可证密钥。第三方服务、模型或网络服务本身的费用不在此范围。企业商业运营、付费服务、商业产品集成或转售等商业使用，需事先取得单独书面商业授权。商业目的的试用也应事先联系授权方。以 LICENSE 正文为准。
 
@@ -10,7 +10,7 @@ WeComOrca v1.0.0 采用 [PolyForm Noncommercial 1.0.0](LICENSE)，源码可见�
 
 ## English
 
-The v1.0.0 baseline is source-available under [PolyForm Noncommercial 1.0.0](LICENSE), not OSI-approved open source. Personal noncommercial uses and the noncommercial organizations permitted by its terms may install and use all features free of charge, without a trial limit, paid feature locks or a software license key. This does not cover fees charged by independent third-party services or model providers. Commercial operations, paid services, commercial integration or resale require a separate prior written license. Contact the licensor before a commercially intended evaluation.
+WeComOrca v1.0.1 is source-available under [PolyForm Noncommercial 1.0.0](LICENSE), not OSI-approved open source. Personal noncommercial uses and the noncommercial organizations permitted by its terms may install and use all features free of charge, without a trial limit, paid feature locks or a software license key. This does not cover fees charged by independent third-party services or model providers. Commercial operations, paid services, commercial integration or resale require a separate prior written license. Contact the licensor before a commercially intended evaluation.
 
 Contact stephen <phoenixtju@live.cn> with the legal entity, use case, deployment scope and any service or redistribution plans. Scope, term, fees, updates and support are agreed separately in writing. This document does not grant a commercial license or constitute a quotation.
 

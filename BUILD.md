@@ -198,6 +198,6 @@ GitHub Actions 可选 Ed25519 签名：配置仓库 Secret WECOMORCA_RELEASE_SIG
 
 在安装包配套 Skill 中使用 Python 和 Node.js 22 独立验证：
 
-    python skills/wecom-orca/scripts/verify_release.py --asset <archive> --checksums SHA256SUMS.txt --manifest RELEASE_PROVENANCE.json --signature RELEASE_PROVENANCE.sig --public-key <trusted-public.pem> --tag v1.0.0
+    python skills/wecom-orca/scripts/verify_release.py --asset <archive> --checksums SHA256SUMS.txt --manifest RELEASE_PROVENANCE.json --signature RELEASE_PROVENANCE.sig --public-key <trusted-public.pem> --tag v1.0.1
 
 从独立可信渠道获取公钥，不信任安装包附带公钥。Sidecar 自动下载当前仅校验 SHA-256，不是独立验签。本阶段不增加激活、用户跟踪或功能限制。
