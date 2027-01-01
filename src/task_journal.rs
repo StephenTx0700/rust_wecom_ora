@@ -513,7 +513,9 @@ mod tests {
         let msg=example();
         db.record_inbound("scoped-output".into(),24,Some(msg.clone())).await.unwrap();
         let tmp=tempfile::tempdir().unwrap();
-        let output=tmp.path().join("out");
+        // The host temp directory may be reached through a symlink (macOS /var).
+        let base=std::fs::canonicalize(tmp.path()).unwrap();
+        let output=base.join("out");
         std::fs::create_dir(&output).unwrap();
         let id=format!("orca-{}",uuid::Uuid::new_v4());
         let other_id=format!("orca-{}",uuid::Uuid::new_v4());
@@ -523,9 +525,9 @@ mod tests {
         std::fs::write(&path,b"artifact").unwrap();
         let att=OutgoingAttachment{file_name:"report.txt".into(),local_path:path.clone(),kind:crate::types::MediaKind::File};
         db.archive_result(&msg,"result",&[att],Default::default()).await.unwrap();
-        let policy=crate::orca::FileMarkPolicy::for_bridge(&tmp.path().join("attachments").join(&id),1024,&[])
+        let policy=crate::orca::FileMarkPolicy::for_bridge(&base.join("attachments").join(&id),1024,&[])
             .with_session_output(output.to_str().unwrap(),&id);
-        let other=crate::orca::FileMarkPolicy::for_bridge(&tmp.path().join("attachments").join(&other_id),1024,&[])
+        let other=crate::orca::FileMarkPolicy::for_bridge(&base.join("attachments").join(&other_id),1024,&[])
             .with_session_output(output.to_str().unwrap(),&other_id);
         assert_eq!(db.receipt(1,&msg,policy.clone(),Default::default()).await.unwrap().unwrap().attachments.len(),1);
         assert!(db.receipt(1,&msg,other.clone(),Default::default()).await.unwrap().unwrap().attachments.is_empty());
@@ -534,7 +536,7 @@ mod tests {
         assert_eq!(saved.attachments.len(),1);
         assert_eq!(std::fs::read(&saved.attachments[0].local_path).unwrap(),b"artifact");
         assert!(db.receipt(1,&msg,other,Default::default()).await.unwrap().unwrap().attachments.is_empty());
-        let revoked=crate::orca::FileMarkPolicy::for_bridge(&tmp.path().join("attachments").join(&id),1024,&[]);
+        let revoked=crate::orca::FileMarkPolicy::for_bridge(&base.join("attachments").join(&id),1024,&[]);
         assert!(db.receipt(1,&msg,revoked,Default::default()).await.unwrap().unwrap().attachments.is_empty());
     }
 

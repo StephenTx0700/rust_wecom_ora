@@ -119,3 +119,7 @@ try {
         Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
+
+# Expected child-process failures leave LASTEXITCODE nonzero in the CI shell.
+# Only reach this exit after every assertion and fixture cleanup has completed.
+exit 0
