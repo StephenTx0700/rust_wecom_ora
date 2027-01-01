@@ -244,6 +244,7 @@ async fn main() -> Result<()> {
                 "name": env!("CARGO_PKG_NAME"),
                 "version": env!("CARGO_PKG_VERSION"),
                 "git_sha": env!("BUILD_GIT_SHA"),
+                "provenance": wecom_orca_bridge::provenance::build_provenance(),
             })),
             _ => bail!("用法：wecom-orca-bridge --version [--json]"),
         }

@@ -293,6 +293,10 @@
 
   <div class="tab-panel active" id="panel-overview">
 
+  <div class="card" id="provenanceCard">
+    <strong>Build provenance / 发行来源</strong>
+    <pre id="provenanceDetails" class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere">Unknown / 未知</pre>
+  </div>
   <div class="card" id="sidecarCard">
     <div class="status-row">
       <div>
@@ -1403,6 +1407,19 @@
     function renderStatus(st, forceOverwrite) {
       renderTasks(st);
       lastStatus = st;
+      const provenanceDetails = document.getElementById("provenanceDetails");
+      if (provenanceDetails) {
+        const p = st && st.ok && st.provenance;
+        provenanceDetails.textContent = p ? [
+          "Version: " + (p.version || "unknown"),
+          "Commit: " + (p.git_sha_full || "unknown"),
+          "Target: " + (p.target || "unknown"),
+          "Channel: " + (p.channel || "unknown") + " / " + (p.source_state || "unknown"),
+          "Source: " + (p.source_id || "unknown"),
+          "License: " + (p.license || "unknown"),
+          "Self-reported / 未独立验签"
+        ].join("\n") : "Unknown / 未知 (无法确认官方来源)";
+      }
       if (!st || !st.ok) syncAccountMutationControls();
       const dot = document.getElementById("connDot");
       const title = document.getElementById("connTitle");

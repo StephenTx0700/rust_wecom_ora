@@ -14,6 +14,13 @@ fn version_is_inert_and_machine_readable() {
             assert_eq!(metadata["name"], env!("CARGO_PKG_NAME"));
             assert_eq!(metadata["version"], env!("CARGO_PKG_VERSION"));
             assert_eq!(metadata["git_sha"], env!("BUILD_GIT_SHA"));
+            let provenance = &metadata["provenance"];
+            assert_eq!(provenance, &wecom_orca_bridge::provenance::build_provenance());
+            assert_eq!(provenance["product"], "wecom-orca");
+            assert_eq!(provenance["git_sha_full"], env!("BUILD_GIT_SHA_FULL"));
+            assert_eq!(provenance["target"], env!("BUILD_TARGET"));
+            assert_eq!(provenance["activation_required"], false);
+            assert_eq!(provenance["verification"], "self_reported");
         } else {
             assert!(stdout.contains(env!("CARGO_PKG_VERSION")));
             assert!(stdout.contains(env!("BUILD_GIT_SHA")));

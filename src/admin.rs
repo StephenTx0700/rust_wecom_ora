@@ -430,6 +430,7 @@ fn write_discovery_file(path: &Path, url: &str, token: &str, cfg_path: &Path) ->
         "pid": std::process::id(),
         "version": env!("CARGO_PKG_VERSION"),
         "git_sha": env!("BUILD_GIT_SHA"),
+            "provenance": crate::provenance::build_provenance(),
     });
     let file_name = path
         .file_name()
@@ -867,6 +868,7 @@ async fn api_status(
             "ok": true,
             "version": env!("CARGO_PKG_VERSION"),
             "git_sha": env!("BUILD_GIT_SHA"),
+            "provenance": crate::provenance::build_provenance(),
             "mode": format!("{:?}", state.cfg.mode),
             "multi_account": state.cfg.is_multi_account(),
             "selected_account": selected_id,
@@ -984,6 +986,7 @@ async fn api_metrics(
             "ok": true,
             "version": env!("CARGO_PKG_VERSION"),
             "git_sha": env!("BUILD_GIT_SHA"),
+            "provenance": crate::provenance::build_provenance(),
             "pid": std::process::id(),
             "uptime_secs": state.started_at.elapsed().as_secs(),
             "open_runs": open_runs,
@@ -1372,6 +1375,7 @@ async fn api_doctor(
             "overall": worst,
             "version": env!("CARGO_PKG_VERSION"),
             "git_sha": env!("BUILD_GIT_SHA"),
+            "provenance": crate::provenance::build_provenance(),
             "pid": std::process::id(),
             "uptime_secs": uptime_secs,
             "in_flight_turns": state.router.in_flight_count(),

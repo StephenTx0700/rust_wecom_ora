@@ -26,3 +26,14 @@ On Windows use the executable's full path with .exe. First-run setup and new/reb
 6. Validate the connection with the local probe documented in [operation and recovery](operation.md). The user can then send a harmless unique text marker from their private WeCom conversation and confirm exactly one matching reply. Never infer that success from the bridge's process state.
 
 Use the existing panel to change file policy or route; do not write credentials or alter running configurations by guessing. For startup or upgrade outside the panel, use the shipped scripts with the exact selected config and allow existing work to drain. Default is one instance; backup and rollback before replacing it.
+
+
+### Verify release provenance (optional signed mode)
+
+Checksum verification alone reports checksum_only; it does not authenticate
+the publisher. If an independently trusted Ed25519 public key is available,
+pass --manifest RELEASE_PROVENANCE.json --signature RELEASE_PROVENANCE.sig
+--public-key <trusted-public.pem> --tag <expected release tag> in addition to
+--asset and --checksums to verify_release.py (requires Node.js 22). A valid
+signature reports signature_verified. Do not get the trust root from the
+downloaded package or manifest. Unsigned releases are never reported verified.

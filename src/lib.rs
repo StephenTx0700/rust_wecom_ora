@@ -7,6 +7,7 @@ pub mod error;
 pub mod logging;
 pub mod media;
 pub mod orca;
+pub mod provenance;
 mod output_scope;
 mod file_policy_settings;
 pub mod router;

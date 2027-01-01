@@ -188,3 +188,16 @@ bash scripts/install-macos-launchd.sh uninstall
 - 配置端口或进程归属不明确：先检查管理发现文件与实际 PID，不强杀。
 
 技术实现见 [架构](docs/architecture-route-c.md)，接口及指标见 [管理 API](docs/admin-api.md)。
+
+
+### 发行来源与验签
+
+桥接 CLI 的 --version --json 、管理 API 和插件概览展示构建来源。source_id 是源码和构建配置标识，非二进制唯一指纹；自报信息不代表官方发行。安装包内含 BUILD_PROVENANCE.json，发行清单 RELEASE_PROVENANCE.json 记录六个产物的 SHA-256 和字节数。
+
+GitHub Actions 可选 Ed25519 签名：配置仓库 Secret WECOMORCA_RELEASE_SIGNING_KEY（PKCS#8 PEM 私钥）、Variable WECOMORCA_RELEASE_SIGNING_PUBLIC_KEY（SPKI PEM 公钥）；设 WECOMORCA_RELEASE_SIGNING_REQUIRED=true 即要求签名必须成功。未配置时清单明确标为 unsigned。私钥不得进代码或发行包。
+
+在安装包配套 Skill 中使用 Python 和 Node.js 22 独立验证：
+
+    python skills/wecom-orca/scripts/verify_release.py --asset <archive> --checksums SHA256SUMS.txt --manifest RELEASE_PROVENANCE.json --signature RELEASE_PROVENANCE.sig --public-key <trusted-public.pem> --tag v1.0.0
+
+从独立可信渠道获取公钥，不信任安装包附带公钥。Sidecar 自动下载当前仅校验 SHA-256，不是独立验签。本阶段不增加激活、用户跟踪或功能限制。

@@ -12,6 +12,7 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  WECOMORCA_BUILD_CHANNEL: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && 'release' || 'preview' }}
   CARGO_PROFILE_RELEASE_STRIP: "true"
 
 jobs:
@@ -144,6 +145,7 @@ jobs:
           node tests/file_policy_panel_smoke.cjs
           node tests/sidecar_lifecycle_smoke.cjs
           node tests/sidecar_release_version_smoke.cjs
+          node tests/release_signature_smoke.mjs
 
       - name: Test Agent Skill installer and read-only probe
         run: python tests/agent_skill_smoke.py
@@ -201,6 +203,19 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: python .github/scripts/package_release.py checksums --dist-dir dist --tag "$RELEASE_TAG"
+
+      - name: Setup Node.js (release signing)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Sign release manifest when configured
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          WECOMORCA_RELEASE_SIGNING_REQUIRED: ${{ vars.WECOMORCA_RELEASE_SIGNING_REQUIRED || 'false' }}
+          WECOMORCA_RELEASE_SIGNING_KEY: ${{ secrets.WECOMORCA_RELEASE_SIGNING_KEY }}
+          WECOMORCA_RELEASE_SIGNING_PUBLIC_KEY: ${{ vars.WECOMORCA_RELEASE_SIGNING_PUBLIC_KEY }}
+        run: node .github/scripts/sign_release.mjs dist "$RELEASE_TAG"
 
       - name: Publish release
         uses: softprops/action-gh-release@v3

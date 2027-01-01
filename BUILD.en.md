@@ -188,3 +188,31 @@ Use the same service manager for lifecycle control; do not launch a competing in
 - Ambiguous process/listener ownership: inspect admin discovery and actual PID before stopping; do not force-kill.
 
 See [architecture](docs/architecture-route-c.md) and the [Admin API](docs/admin-api.en.md).
+
+
+### Release provenance and signatures
+
+The bridge reports source identity with the CLI option --version --json and the
+admin status/metrics API. The source_id is a source/build configuration label,
+not a unique binary fingerprint. A local build can be dirty or unknown and its
+metadata is self-reported, not proof of an official release. Packages carry
+BUILD_PROVENANCE.json; the release-level RELEASE_PROVENANCE.json binds six
+archive names to sizes and SHA-256 hashes. SHA256SUMS.txt remains compatible.
+
+GitHub Actions can sign the exact release manifest bytes using Ed25519. Configure
+WECOMORCA_RELEASE_SIGNING_KEY as a repository secret (private PKCS#8 PEM), and
+WECOMORCA_RELEASE_SIGNING_PUBLIC_KEY as a repository variable (matching SPKI PEM).
+Set WECOMORCA_RELEASE_SIGNING_REQUIRED=true to reject a release without signing.
+Without configuration, releases are explicitly unsigned. Never include the
+private key in the repository or packages.
+
+To independently verify a downloaded asset, use the shipped Skill verifier
+with Node.js 22 and Python, an expected tag, and a trusted public key acquired
+separately from the release:
+
+    python skills/wecom-orca/scripts/verify_release.py --asset <archive> --checksums SHA256SUMS.txt --manifest RELEASE_PROVENANCE.json --signature RELEASE_PROVENANCE.sig --public-key <trusted-public.pem> --tag v1.0.0
+
+Use checksum-only mode for older or unsigned releases; the Sidecar automatic
+download currently performs SHA-256 checks, not independent signature
+verification. No activation, user tracking, or capability restrictions are
+introduced by provenance.

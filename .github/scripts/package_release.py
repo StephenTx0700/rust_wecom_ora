@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import posixpath
 import re
 import shutil
@@ -20,12 +21,16 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 PREFIX = "wecom-orca-bridge"
+PROVENANCE = "BUILD_PROVENANCE.json"
+RELEASE_PROVENANCE = "RELEASE_PROVENANCE.json"
+RELEASE_SIGNATURE = "RELEASE_PROVENANCE.sig"
+REPOSITORY = "https://github.com/StephenTx0700/wecom_orca"
 PLUGIN_ARCHIVE = f"{PREFIX}-orca-plugin.zip"
 SKILL_ARCHIVE = f"{PREFIX}-skill.zip"
 SKILL_DIR = "skills/wecom-orca"
 SKILL_FILES = ("SKILL.md", "LICENSE", "NOTICE", "references/setup.md",
                "references/operation.md", "references/agents.md", "references/routing.md",
-               "references/message-contract.md", "scripts/install.py", "scripts/probe.py", "scripts/verify_release.py")
+               "references/message-contract.md", "scripts/install.py", "scripts/probe.py", "scripts/verify_release.py", "scripts/release_signature.mjs")
 MAX_ARCHIVE = 150 * 1024 * 1024
 TARGETS = {
     "x86_64-unknown-linux-gnu": "tar.gz",
@@ -197,7 +202,31 @@ def verify_header(f, target):
                 f"Not a matching Mach-O: {target}")
 
 
-def verify_native(root, binary, expected_version):
+def source_provenance(root, target, profile):
+    v = version(root)
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+    require(re.fullmatch(r"[a-f0-9]{40}", commit), "Invalid Git commit")
+    state = "dirty" if subprocess.check_output(["git", "status", "--porcelain"], cwd=root, text=True).strip() else "clean"
+    channel = os.environ.get("WECOMORCA_BUILD_CHANNEL", "local")
+    require(channel in {"local", "preview", "release"}, "Invalid build channel")
+    require(channel != "release" or state == "clean", "Release provenance requires a clean source checkout")
+    return {
+        "schema": 1, "product": "wecom-orca", "version": v, "git_sha_full": commit,
+        "target": target, "channel": channel, "profile": profile, "source_state": state,
+        "source_id": f"wecom-orca/{v}/{commit}/{target}/{channel}/{profile}/{state}",
+        "repository": REPOSITORY, "license": "PolyForm-Noncommercial-1.0.0",
+        "edition": "public", "activation_required": False, "verification": "self_reported",
+    }
+
+
+def write_provenance(root, directory, target, profile):
+    path = directory / f"{target}-{profile}.json"
+    path.write_text(json.dumps(source_provenance(root, target, profile), indent=2, sort_keys=True) + "\n",
+                    encoding="utf-8", newline="\n")
+    return path
+
+
+def verify_native(root, binary, expected_version, target):
     sha = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=root, text=True).strip()
     with tempfile.TemporaryDirectory(prefix="wecom-version-") as cwd:
         result = subprocess.run([str(binary.resolve()), "--version", "--json"], cwd=cwd,
@@ -205,6 +234,8 @@ def verify_native(root, binary, expected_version):
     info = json.loads(result.stdout)
     require(info.get("version") == expected_version and info.get("git_sha") == sha,
             f"Binary provenance mismatch: expected {expected_version}/{sha}; --version JSON differs")
+    require(info.get("name") == PREFIX and info.get("provenance") == source_provenance(root, target, "release"),
+            "Binary full source/target/channel/profile provenance mismatch")
 
 
 def sha256(f):
@@ -292,13 +323,16 @@ def build_platform(root, out_dir, target, binary, *, verify_binary=True):
     with binary.open("rb") as f:
         verify_header(f, target)
     if verify_binary:
-        verify_native(root, binary, v)
+        verify_native(root, binary, v, target)
     files[binary_name(target)] = binary
     prefix = f"{PREFIX}-{target}/"
     out = out_dir / package_name(target)
     # Include the exact same small standalone Skill ZIP for GUI import.
     with tempfile.TemporaryDirectory(prefix="wecom-packed-skill-") as tmp:
-        files[SKILL_ARCHIVE] = build_skill(root, Path(tmp))
+        tmp = Path(tmp)
+        files[SKILL_ARCHIVE] = build_skill(root, tmp)
+        files[PROVENANCE] = write_provenance(root, tmp, target, "release")
+        files[f"orca-plugin/{PROVENANCE}"] = write_provenance(root, tmp, "any", "plugin")
         write_archive(out, {prefix + name: p for name, p in files.items()}, TARGETS[target], target)
     return out
 
@@ -308,7 +342,9 @@ def build_plugin(root, out_dir):
     files = standalone_files(root)
     verify_doc_links(files)
     out = out_dir / PLUGIN_ARCHIVE
-    write_archive(out, files, "zip")
+    with tempfile.TemporaryDirectory(prefix="wecom-plugin-provenance-") as tmp:
+        files[PROVENANCE] = write_provenance(root, Path(tmp), "any", "plugin")
+        write_archive(out, files, "zip")
     return out
 
 
@@ -318,7 +354,9 @@ def build_skill(root, out_dir):
     verify_doc_links(files)
     out = out_dir / SKILL_ARCHIVE
     # Store entries uncompressed for byte-identical output from different native CI hosts.
-    write_archive(out, files, "zip", zip_compression=zipfile.ZIP_STORED)
+    with tempfile.TemporaryDirectory(prefix="wecom-skill-provenance-") as tmp:
+        files["wecom-orca/" + PROVENANCE] = write_provenance(root, Path(tmp), "any", "skill")
+        write_archive(out, files, "zip", zip_compression=zipfile.ZIP_STORED)
     return out
 
 
@@ -330,24 +368,40 @@ def release_checksums(root, dist, tag):
     skill = skill_files(root, "wecom-orca/")
     verify_doc_links(skill)
     expected = {package_name(t) for t in TARGETS} | {PLUGIN_ARCHIVE, SKILL_ARCHIVE}
-    require(dist.is_dir() and {p.name for p in dist.iterdir()} - {"SHA256SUMS.txt"} == expected,
+    require(dist.is_dir() and {p.name for p in dist.iterdir()} - {"SHA256SUMS.txt", RELEASE_PROVENANCE} == expected,
             "Release must contain exactly four platform archives, one plugin ZIP and one skill ZIP")
-    # Verify the standalone reference before comparing embedded ZIP bytes.
-    verify_archive(dist / SKILL_ARCHIVE, skill, "zip")
-    platform[SKILL_ARCHIVE] = dist / SKILL_ARCHIVE
-    for target, fmt in TARGETS.items():
-        prefix = f"{PREFIX}-{target}/"
-        files = {prefix + name: p for name, p in platform.items()}
-        files[prefix + binary_name(target)] = None
-        verify_archive(dist / package_name(target), files, fmt, target)
-    verify_archive(dist / PLUGIN_ARCHIVE, plugin, "zip")
-    lines = []
+    # Re-derive archive source stamps here to reject mixed-source artifacts.
+    with tempfile.TemporaryDirectory(prefix="wecom-release-provenance-") as tmp:
+        tmp = Path(tmp)
+        skill["wecom-orca/" + PROVENANCE] = write_provenance(root, tmp, "any", "skill")
+        plugin[PROVENANCE] = write_provenance(root, tmp, "any", "plugin")
+        verify_archive(dist / SKILL_ARCHIVE, skill, "zip")
+        platform[SKILL_ARCHIVE] = dist / SKILL_ARCHIVE
+        platform[f"orca-plugin/{PROVENANCE}"] = plugin[PROVENANCE]
+        for target, fmt in TARGETS.items():
+            prefix = f"{PREFIX}-{target}/"
+            platform[PROVENANCE] = write_provenance(root, tmp, target, "release")
+            files = {prefix + name: p for name, p in platform.items()}
+            files[prefix + binary_name(target)] = None
+            verify_archive(dist / package_name(target), files, fmt, target)
+        verify_archive(dist / PLUGIN_ARCHIVE, plugin, "zip")
+    assets = {}
     for name in sorted(expected):
         with (dist / name).open("rb") as f:
-            lines.append(f"{sha256(f)}  {name}\n")
+            assets[name] = {"sha256": sha256(f), "size": (dist / name).stat().st_size}
     sums = dist / "SHA256SUMS.txt"
-    require(not sums.is_symlink(), "Refusing a symbolic-link checksum file")
-    sums.write_text("".join(lines), encoding="ascii", newline="\n")
+    manifest = dist / RELEASE_PROVENANCE
+    require(not sums.is_symlink() and not manifest.is_symlink(), "Refusing a symbolic-link release manifest")
+    sums.write_text("".join(f"{a['sha256']}  {name}\n" for name, a in assets.items()), encoding="ascii", newline="\n")
+    source_info = source_provenance(root, "any", "release")
+    metadata = {
+        "schema": 1, "product": "wecom-orca", "version": source_info["version"], "tag": tag,
+        "repository": REPOSITORY, "git_sha_full": source_info["git_sha_full"],
+        "source_state": source_info["source_state"], "channel": source_info["channel"],
+        "license": source_info["license"], "assets": assets,
+        "signature": {"status": "unsigned"},
+    }
+    manifest.write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     return sums
 
 

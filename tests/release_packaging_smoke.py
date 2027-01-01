@@ -102,7 +102,7 @@ def main():
             assert all("/" not in p or p.startswith(("assets/", "skills/wecom-orca/")) for p in z.namelist())
         skill = pkg.build_skill(ROOT, dist)
         with zipfile.ZipFile(skill) as z:
-            assert set(z.namelist()) == set(pkg.skill_files(ROOT, "wecom-orca/"))
+            assert set(z.namelist()) == (set(pkg.skill_files(ROOT, "wecom-orca/")) | {"wecom-orca/" + pkg.PROVENANCE})
             assert all(m.compress_type == zipfile.ZIP_STORED for m in z.infolist())
             # The Windows full archive independently contains the same Skill ZIP and installable plugin.
             target = "x86_64-pc-windows-msvc"
