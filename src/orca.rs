@@ -3680,8 +3680,13 @@ pub fn build_bridge_directives(output_dir: &str) -> String {
     let dir = output_dir.trim();
     if !dir.is_empty() {
         block.push_str(&format!(
-            "[WECOM_FILE_OUTPUT] 文件/图片输出目录：`{dir}`，需发送时在回复正文里把每个产物的绝对路径 \
-             单独写一行 `FILE: <绝对路径>`（无需发则忽略）。 [/WECOM_FILE_OUTPUT]\n\n"
+            "[WECOM_FILE_OUTPUT] 本会话专属交付目录：`{dir}`。仅处理本轮用户请求生成、需要回传的产物。\
+             在当前系统按实际绝对路径保存；工具支持路径参数时直接写入该目录。\
+             工具只能写入自身默认目录时，在权限及执行安全档位允许的前提下，将本轮生成的普通文件复制到该目录，\
+             保留原文件，不移动、不删除、不覆盖已有文件，不复制历史文件、凭据、敏感文件或链接。\
+             检查交付文件真实存在且位于该会话目录内，然后在回复正文（非代码块）为每个文件单独写一行 `FILE: <绝对路径>`，\
+             路径必须是交付后的真实绝对路径，不能写原工具默认目录、占位符或下载链接。\
+             如果无法安全生成或复制，告知用户原因，不伪造路径，不尝试扩大授权。 [/WECOM_FILE_OUTPUT]\n\n"
         ));
     }
     block
@@ -3923,9 +3928,12 @@ fn append_prompt_conventions(prompt: &mut String) {
     // 出站文件回传约定：让 Bot 生成图片/文件时用固定标记回传本机绝对路径，
     // 桥接识别后会自动把文件发给用户（无需改任何 Bot 的 SOUL）。
     prompt.push_str(
-        "【文件回传约定】如果你在本机生成了图片、文件等产物（例如画图、导出报告），\
-         请把每个产物的本机绝对路径用单独一行 `FILE: <绝对路径>` 写在回复正文里，\
-         桥接会自动把文件发给用户。不要再给临时下载链接（如 temp.sh）。\n\
+        "【文件回传约定】只交付本轮用户请求的产物（图片、文件、报告等）。\
+         如果 Bridge 指定了本会话专属交付目录，以该目录为准；否则仅使用管理员明确授权的目录。\
+         使用文件实际所在执行主机的绝对路径：本机按 Windows、macOS 或 Linux 的实际路径格式，远程 SSH 使用对应主机的 POSIX 绝对路径，绝不使用另一台机器的路径。\
+         工具能够指定输出目录时直接写入；不能指定时，仅在权限允许且存在明确交付目录的情况下复制本轮产物到该目录，保留原文件。\
+         确认文件存在、普通且可回传后，在回复正文（非代码块）单独写一行 `FILE: <绝对路径>`；Bridge 仍需进行权限、类型及大小检查。\
+         无法安全交付时说明原因，不伪造路径、不扩大授权、不使用临时下载链接。\n\
          【异步任务回传约定】如果本轮派发了后台 worker 或异步子任务，请先简要回复已开始处理；\
          待后台任务完成后，务必再次通过 orca orchestration reply（或 send 回原主题）把最终结果发回本请求，\
          不要只把结果留在 Home Chat。\n\
@@ -4277,7 +4285,7 @@ pub fn blocked_file_marks_notice(blocked: usize) -> Option<String> {
         return None;
     }
     Some(format!(
-        "\n\n> ⚠️ 有 {blocked} 个文件因目录或大小限制未自动回传。请检查 media.outgoing_allowed_dirs 或 media.remote_outgoing_allowed_dirs。"
+        "\n\n> ⚠️ 有 {blocked} 个文件因目录或大小限制未自动回传。请让 Agent 将本轮产物复制到已授权交付目录后重发 FILE 路径，或在「工作目录与文件」检查授权和大小。"
     ))
 }
 
@@ -4766,6 +4774,17 @@ mod tests {
         assert!(with_dir.contains("[WECOM_FILE_OUTPUT]"));
         assert!(with_dir.contains(r"D:\out\run-1"));
         assert!(with_dir.contains("FILE: <绝对路径>"));
+        for path in [r"D:\Work Reports\wecom-sessions\abc", "/home/dev/wecom-sessions/abc", "/Users/dev/wecom-sessions/abc"] {
+            let prompt=build_bridge_directives(path);
+            assert!(prompt.contains(&format!("`{path}`")));
+            assert!(prompt.contains("工具支持路径参数时直接写入"));
+            assert!(prompt.contains("仅处理本轮"));
+            assert!(prompt.contains("保留原文件，不移动、不删除、不覆盖"));
+            assert!(prompt.contains("不能写原工具默认目录"));
+            assert!(prompt.contains("不伪造路径，不尝试扩大授权"));
+            assert!(!prompt.contains("Copy-Item"));
+            assert!(!prompt.contains("cp -"));
+        }
 
         // 输出目录留空时省略文件输出块，其余两块保留
         let no_dir = build_bridge_directives("  ");
@@ -5932,7 +5951,8 @@ mod batch2_polish_tests {
         assert!(!cleaned.contains("FILE:"));
         let notice = blocked_file_marks_notice(blocked).expect("应有拦截提示");
         assert!(notice.contains("有 2 个文件"));
-        assert!(notice.contains("media.outgoing_allowed_dirs"));
+        assert!(notice.contains("工作目录与文件"));
+        assert!(notice.contains("本轮产物复制到已授权交付目录"));
         assert!(blocked_file_marks_notice(0).is_none());
 
         let _ = std::fs::remove_dir_all(&base);

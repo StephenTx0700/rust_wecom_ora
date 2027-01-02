@@ -262,6 +262,9 @@ async fn direct_prompt_and_file_policy_share_only_the_conversation_artifact_dire
     assert_eq!(calls.len(),2);
     assert_eq!(calls[1].args[0..3],["agent","send","orca_session_id:home-session"]);
     assert!(calls[1].args[3].contains(&format!("`{}`",expected.display())));
+    assert!(calls[1].args[3].contains("工具只能写入自身默认目录时"));
+    assert!(calls[1].args[3].contains("将本轮生成的普通文件复制到该目录"));
+    assert!(calls[1].args[3].contains("路径必须是交付后的真实绝对路径"));
     assert!(!calls[1].args[3].contains(&format!("`{}`",output.display())),"shared root must not be advertised");
     assert!(expected.is_dir());
     let file=expected.join("report.txt");

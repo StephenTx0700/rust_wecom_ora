@@ -76,6 +76,7 @@ Send `/dirs` in the original WeCom conversation to view the location, verified c
 - By default only session attachments and the verified session output scope are allowed. With a valid local-direct `orca.output_dir`, the Agent receives a per-conversation subdirectory, never the shared root.
 - Add trusted absolute local or remote POSIX paths as needed. Account/host overrides inherit or replace the list. Explicit empty local roots remain conversation-only; empty remote roots deny remote delivery.
 - File policy applies after a safe Bridge restart. The panel distinguishes running from saved policy. Read-only mode is a prompt constraint, not an OS sandbox.
+- Save artifacts in the current conversation's dedicated output directory. If a tool uses its own output location, the Agent may copy this turn's artifact into an authorized directory when permitted, retaining the original without overwriting files. Use the absolute path of the actual Windows, macOS, Linux or remote SSH host; the Bridge neither copies arbitrary paths nor expands Agent permissions.
 - Send text, images, files and supported voice messages. A Bot can return a file on a separate `FILE: <absolute path>` line; unsupported transport types are reported.
 - File-size, sensitive-path, links and remote validations remain in force. Stored result attachments may expire or fail current policy checks.
 

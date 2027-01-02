@@ -264,6 +264,13 @@
     .route-preview .arr { color: var(--muted); }
     .route-preview.warn { border-color: var(--warn); }
     .route-preview .note { color: var(--muted); margin-top: 6px; font-size: 11px; }
+    .scope-badge { font-size:11px; padding:2px 7px; border:1px solid var(--border); border-radius:5px; color:var(--muted); white-space:nowrap; }
+    .summary-lines { margin:8px 0; font-size:12px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
+    #dirChildren { max-height:150px; overflow-y:auto; }
+    #dirChildren button { text-align:left; overflow-wrap:anywhere; max-width:100%; }
+    .compact-detail { margin-top:12px; padding-top:8px; border-top:1px solid var(--border); }
+    .compact-detail summary { cursor:pointer; font-weight:600; }
+
   </style>
 </head>
 <body>
@@ -271,6 +278,7 @@
     <div style="display:flex;align-items:baseline;gap:8px">
       <h1 data-i18n="企业微信 Bridge">企业微信 Bridge</h1>
       <span class="muted" id="versionBadge"></span>
+      <span class="scope-badge" id="accountScope" hidden></span>
     </div>
     <div style="display:flex;gap:6px">
       <button type="button" id="refreshBtn" data-i18n="刷新">刷新</button>
@@ -294,14 +302,10 @@
 
   <div class="tab-panel active" id="panel-overview">
 
-  <div class="card" id="provenanceCard">
-    <strong>Build provenance / 发行来源</strong>
-    <pre id="provenanceDetails" class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere">Unknown / 未知</pre>
-  </div>
   <div class="card" id="sidecarCard">
     <div class="status-row">
       <div>
-        <div><span class="dot" id="sidecarDot"></span><strong data-i18n="托管服务与自检">托管服务与自检</strong> <span class="muted" id="sidecarModeLabel"></span></div>
+        <div><span class="dot" id="sidecarDot"></span><strong data-i18n="托管服务与自检">Bridge 服务</strong> <span class="muted" id="sidecarModeLabel"></span></div>
         <div class="muted" id="sidecarSub" data-i18n="正在检测本机桥接运行时...">正在检测本机桥接运行时...</div>
       </div>
       <label style="margin:0;display:flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer;">
@@ -313,10 +317,10 @@
       <button type="button" class="primary" id="sidecarStartBtn" style="display:none" data-i18n="启动桥接">启动桥接</button>
       <button type="button" class="primary" id="sidecarInstallBtn" style="display:none" data-i18n="下载并安装">下载并安装</button>
       <button type="button" class="primary" id="sidecarCopySetupBtn" style="display:none" data-i18n="复制初始化命令">复制初始化命令</button>
-      <button type="button" id="doctorBtn" data-i18n="一键自检">一键自检</button>
+      <button type="button" id="doctorBtn" data-i18n="一键自检">自检</button>
       <button type="button" id="sidecarRestartBtn" style="display:none" data-i18n="重启">重启</button>
       <button type="button" id="sidecarStopBtn" style="display:none" data-i18n="停止">停止</button>
-      <button type="button" id="exportDiagBtn" data-i18n="复制脱敏诊断">复制脱敏诊断</button>
+      <button type="button" id="exportDiagBtn" data-i18n="复制脱敏诊断">复制诊断</button>
     </div>
     <div class="metrics-bar" id="metricsBar"></div>
     <div class="doctor-list" id="doctorList"></div>
@@ -327,190 +331,186 @@
     <div class="status-row">
       <div>
         <div><span class="dot" id="connDot"></span><strong id="connTitle" data-i18n="检测中...">检测中...</strong></div>
-        <div class="muted" id="connSub" data-i18n="正在连接本机 wecom-orca-bridge 管理 API">正在连接本机 wecom-orca-bridge 管理 API</div>
+        <div class="muted" id="connSub" data-i18n="正在连接本机 wecom-orca-bridge 管理 API">正在连接本机服务…</div>
       </div>
-      <button type="button" id="manageAccountsBtn" data-i18n="管理企微账号">管理企微账号</button>
+      <button type="button" id="manageAccountsBtn" data-i18n="管理企微账号">管理账号</button>
     </div>
     <div class="warn-box" id="wsHealthWarn" style="margin-top:10px;margin-bottom:0"></div>
 
   </div>
 
+    <div class="card" id="provenanceCard">
+      <details><summary data-i18n="版本与许可">版本与许可</summary>
+        <div id="provenanceDetails" class="muted summary-lines">未知 / Unknown</div>
+      </details>
+    </div>
   </div><!-- /panel-overview -->
 
   <div class="tab-panel" id="panel-rules">
-    <div class="card muted" data-i18n="以下设置仅对当前账号生效。本机直投输出根目录只自动授权专属会话子目录，不授权整个根目录。">以下设置仅对当前账号生效。本机直投输出根目录只自动授权专属会话子目录，不授权整个根目录。</div>
     <div class="card">
       <div class="row">
-        <strong data-i18n="系统提示词（System Prompt）">系统提示词（System Prompt）</strong>
+        <strong data-i18n="系统提示词（System Prompt）">系统提示词</strong>
       </div>
-      <div class="muted" style="margin:6px 0 4px;" data-i18n="这里只放角色与行为规范；大段业务资料请放「上下文 / 规范目录」。">这里只放角色与行为规范；大段业务资料请放「上下文 / 规范目录」。</div>
-      <textarea id="systemPromptInput" style="min-height:200px" placeholder="多行 Markdown，留空则使用内置默认" data-i18n-placeholder="多行 Markdown，留空则使用内置默认"></textarea>
+      <div class="muted" style="margin:6px 0 4px;" data-i18n="这里只放角色与行为规范；大段业务资料请放「上下文 / 规范目录」。">填写角色和行为规则；资料放上下文目录。</div>
+      <textarea id="systemPromptInput" style="min-height:200px" placeholder="留空使用默认规则" data-i18n-placeholder="多行 Markdown，留空则使用内置默认"></textarea>
+      <div class="btn-row"><button type="button" id="openContextDirectories" data-i18n="在工作目录与文件中配置上下文">配置上下文目录</button></div>
     </div>
-    <div class="card"><button type="button" id="openContextDirectories" data-i18n="在工作目录与文件中配置上下文">在工作目录与文件中配置上下文</button></div>
   </div><!-- /panel-rules -->
 
   <div class="tab-panel" id="panel-agent">
     <div class="card">
-      <div class="row">
-        <strong data-i18n="回复与提示词">回复与提示词</strong>
-      </div>
+      <label for="safetyModeSelect" data-i18n="安全档位">执行模式</label>
+      <select id="safetyModeSelect">
+        <option value="full" data-i18n="自动执行（默认）">自动执行</option>
+        <option value="read_only" data-i18n="只读提示（非沙箱）">只读提示（非沙箱）</option>
+        <option value="confirm" data-i18n="需确认模式">执行前确认</option>
+      </select>
+      <div class="muted" style="margin:6px 0 0;" data-i18n="只读仅提示 Agent 不写文件，实际权限由 Orca 与 Agent 决定；confirm 执行前发确认卡。">只读是提示，不是沙箱；确认模式先审批。</div>
       <div class="switch-row">
         <div>
-          <span data-i18n="注入桥接指令块（[WECOM_BRIDGE] 等）">注入桥接指令块（[WECOM_BRIDGE] 等）</span>
-          <div class="muted" data-i18n="会话内直答、忽略 botRequest JSON、不发 orchestration reply、产物目录">会话内直答、忽略 botRequest JSON、不发 orchestration reply、产物目录</div>
+          <span data-i18n="注入桥接指令块（[WECOM_BRIDGE] 等）">启用桥接指令</span>
+          <div class="muted" data-i18n="会话内直答、忽略 botRequest JSON、不发 orchestration reply、产物目录">引导任务回复与文件交付</div>
         </div>
         <input type="checkbox" id="bridgeDirectivesToggle" checked />
       </div>
+
+      <div class="btn-row"><button type="button" id="openAgentDirectories" data-i18n="在工作目录与文件中配置产物与回传">配置文件与产物</button></div>
+      <details class="compact-detail">
+        <summary data-i18n="高级回复与上下文">高级回复与上下文</summary>
       <div class="switch-row">
         <div>
-          <span data-i18n="解析追问建议（&lt;followups&gt;）">解析追问建议（&lt;followups&gt;）</span>
-          <div class="muted" data-i18n="提取回复末尾的追问并降级为「你可以继续问」文本列表">提取回复末尾的追问并降级为「你可以继续问」文本列表</div>
+          <span data-i18n="解析追问建议（&lt;followups&gt;）">追问建议</span>
+          <div class="muted" data-i18n="提取回复末尾的追问并降级为「你可以继续问」文本列表">显示建议的后续问题</div>
         </div>
         <input type="checkbox" id="followupsToggle" checked />
       </div>
       <div class="switch-row">
         <div>
-          <span data-i18n="聚合多条 assistant 输出">聚合多条 assistant 输出</span>
-          <div class="muted" data-i18n="群协作 / 分步汇报时聚合本轮多条回复，而非只取末条">群协作 / 分步汇报时聚合本轮多条回复，而非只取末条</div>
+          <span data-i18n="聚合多条 assistant 输出">合并多条回复</span>
+          <div class="muted" data-i18n="群协作 / 分步汇报时聚合本轮多条回复，而非只取末条">保留本轮全部回复</div>
         </div>
         <input type="checkbox" id="aggregateToggle" checked />
       </div>
-      <div class="switch-row">
-        <div>
-          <span data-i18n="群协作（群可见）">群协作（群可见）</span>
-          <div class="muted" data-i18n="仅对群聊请求提示 Bot 在指定 Orca 群协作。私聊不启用。">仅对群聊请求提示 Bot 在指定 Orca 群协作。私聊不启用。</div>
-        </div>
-        <input type="checkbox" id="groupCollabToggle" />
-      </div>
       <div class="field-row">
         <div>
-          <label for="contextMsgsInput" data-i18n="历史上下文条数">历史上下文条数</label>
+          <label for="contextMsgsInput" data-i18n="历史上下文条数">历史条数</label>
           <input type="number" id="contextMsgsInput" min="0" max="100" />
         </div>
         <div>
-          <label for="contextCharsInput" data-i18n="单条历史字符上限">单条历史字符上限</label>
+          <label for="contextCharsInput" data-i18n="单条历史字符上限">单条字符上限</label>
           <input type="number" id="contextCharsInput" min="100" max="4000" />
         </div>
         <div>
-          <label for="timeoutMsInput" data-i18n="任务超时（毫秒）">任务超时（毫秒）</label>
+          <label for="timeoutMsInput" data-i18n="任务超时（毫秒）">超时（毫秒）</label>
           <input type="number" id="timeoutMsInput" min="10000" max="3600000" step="1000" />
         </div>
       </div>
-      <label for="safetyModeSelect" data-i18n="安全档位">安全档位</label>
-      <select id="safetyModeSelect">
-        <option value="full" data-i18n="自动执行（默认）">自动执行（默认）</option>
-        <option value="read_only" data-i18n="只读提示（非沙箱）">只读提示（非沙箱）</option>
-        <option value="confirm" data-i18n="需确认模式">需确认模式</option>
-      </select>
-      <div class="muted" style="margin:6px 0 0;" data-i18n="只读仅提示 Agent 不写文件，实际权限由 Orca 与 Agent 决定；confirm 执行前发确认卡。">只读仅提示 Agent 不写文件，实际权限由 Orca 与 Agent 决定；confirm 执行前发确认卡。</div>
-      <div class="muted" style="margin:10px 0 0;" data-i18n="投递模式（Mail / Direct / 终端直连）请在「账号与路由」页配置。">投递模式（Mail / Direct / 终端直连）请在「账号与路由」页配置。</div>
-      <div class="btn-row"><button type="button" id="openAgentDirectories" data-i18n="在工作目录与文件中配置产物与回传">在工作目录与文件中配置产物与回传</button></div>
+      </details>
     </div>
-
-
-
-  <div class="card">
+    <div class="card">
+      <strong data-i18n="群聊设置">群聊设置</strong>
+      <div class="switch-row">
+        <div>
+          <span data-i18n="群协作（群可见）">群协作（群可见）</span>
+          <div class="muted" data-i18n="仅对群聊请求提示 Bot 在指定 Orca 群协作。私聊不启用。">仅群聊启用，私聊不变。</div>
+        </div>
+        <input type="checkbox" id="groupCollabToggle" />
+      </div>
     <div class="row">
       <div>
-        <strong data-i18n="仅群聊 @ 机器人响应">仅群聊 @ 机器人响应</strong>
-        <div class="muted" data-i18n="开启后群聊内需 @机器人 才触发 Orca 执行">开启后群聊内需 @机器人 才触发 Orca 执行</div>
+        <strong data-i18n="仅群聊 @ 机器人响应">群聊仅 @ 时响应</strong>
+        <div class="muted" data-i18n="开启后群聊内需 @机器人 才触发 Orca 执行">关闭后响应所有群消息。</div>
       </div>
       <input type="checkbox" id="mentionToggle" checked />
     </div>
-  </div>
-
-  <div class="card">
-    <details>
-      <summary data-i18n="会话与路由">会话与路由</summary>
-      <label for="isoSelect" data-i18n="群聊会话隔离">群聊会话隔离</label>
+      <label for="isoSelect" data-i18n="群聊会话隔离">群聊上下文</label>
       <select id="isoSelect">
-        <option value="per_user" data-i18n="per_user（每人独立上下文）">per_user（每人独立上下文）</option>
-        <option value="shared_room" data-i18n="shared_room（整群共享上下文）">shared_room（整群共享上下文）</option>
+        <option value="per_user" data-i18n="per_user（每人独立上下文）">每人独立</option>
+        <option value="shared_room" data-i18n="shared_room（整群共享上下文）">整群共享</option>
       </select>
-      <label for="botNameInput" data-i18n="企微机器人 @ 显示名称（用于剔除 @前缀）">企微机器人 @ 显示名称（用于剔除 @前缀）</label>
+      <label for="botNameInput" data-i18n="企微机器人 @ 显示名称（用于剔除 @前缀）">机器人 @ 名称</label>
       <input type="text" id="botNameInput" value="Orca" />
-    </details>
-  </div>
+    </div>
   </div><!-- /panel-agent -->
 
   <div class="tab-panel" id="panel-directories">
     <div class="card" id="dirDiscoveryCard">
-      <div class="row"><strong data-i18n="当前账号与执行位置">当前账号与执行位置</strong><button id="dirDetect" type="button" data-i18n="自动检测目录">自动检测目录</button></div>
-      <div class="muted" data-i18n="Orca 工作区决定 Agent 实际访问权限；以下设置只引导产物输出和控制 Bridge 文件回传，不是 Agent 沙箱。">Orca 工作区决定 Agent 实际访问权限；以下设置只引导产物输出和控制 Bridge 文件回传，不是 Agent 沙箱。</div>
-      <pre id="dirRoute" class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+      <div class="row"><strong data-i18n="当前账号与执行位置">当前工作区</strong><button id="dirDetect" type="button" data-i18n="自动检测目录">检测工作区</button></div>
+      <div class="muted" data-i18n="Orca 工作区决定 Agent 实际访问权限；以下设置只引导产物输出和控制 Bridge 文件回传，不是 Agent 沙箱。">Agent 访问权限由 Orca 管理；此处仅设置产物和回传。</div>
+      <div id="dirRoute" class="muted summary-lines"></div>
       <div class="muted" id="dirStatus" role="status" style="white-space:pre-wrap"></div>
       <div class="btn-row">
-        <button id="dirUseWorkspace" disabled type="button" data-i18n="选择 Orca 报告的工作区">选择 Orca 报告的工作区</button>
-        <button id="dirUseRecommendation" disabled type="button" data-i18n="选择推荐产物目录">选择推荐产物目录</button>
-        <button id="dirPrepare" disabled type="button" data-i18n="创建推荐专属目录">创建推荐专属目录</button>
+        <button id="dirUseWorkspace" disabled type="button" data-i18n="选择 Orca 报告的工作区">使用工作区</button>
+        <button id="dirUseRecommendation" disabled type="button" data-i18n="选择推荐产物目录">使用推荐目录</button>
+        <button id="dirPrepare" disabled type="button" data-i18n="创建推荐专属目录">创建推荐目录</button>
       </div>
-      <label for="dirPath" data-i18n="当前目标的绝对目录（手动输入或浏览子目录）">当前目标的绝对目录（手动输入或浏览子目录）</label>
-      <input id="dirPath" type="text" placeholder="D:\\Work\\reports / /srv/reports" disabled />
+      <label for="dirPath" data-i18n="当前目标的绝对目录（手动输入或浏览子目录）">目录（当前主机的绝对路径）</label>
+      <input id="dirPath" type="text" placeholder="D:/Work/reports · /srv/reports" disabled />
       <div class="btn-row">
-        <button id="dirParent" disabled type="button" data-i18n="上一级目录">上一级目录</button>
-        <button id="dirBrowse" disabled type="button" data-i18n="浏览子目录">浏览子目录</button>
-        <button id="dirInspect" disabled type="button" data-i18n="检测目录权限">检测目录权限</button>
+        <button id="dirParent" disabled type="button" data-i18n="上一级目录">上一级</button>
+        <button id="dirBrowse" disabled type="button" data-i18n="浏览子目录">浏览</button>
+        <button id="dirInspect" disabled type="button" data-i18n="检测目录权限">检测权限</button>
       </div>
-      <div class="muted" data-i18n="检测本机写权限会创建并删除随机测试文件；远程仅检查 SSH 身份的权限位。不读取文件内容。">检测本机写权限会创建并删除随机测试文件；远程仅检查 SSH 身份的权限位。不读取文件内容。</div>
+      <div class="muted" data-i18n="检测本机写权限会创建并删除随机测试文件；远程仅检查 SSH 身份的权限位。不读取文件内容。">本机临时写测后删除；远程仅检测 SSH 权限。不读取文件。</div>
       <div id="dirChildren" class="btn-row" style="flex-wrap:wrap"></div>
-      <pre id="dirCheck" class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+      <div id="dirCheck" class="muted summary-lines"></div>
       <div class="btn-row">
-        <button id="dirStageOutput" disabled type="button" data-i18n="填入本机 Direct 产物目录">填入本机 Direct 产物目录</button>
-        <button id="dirStageContext" disabled type="button" data-i18n="填入本机上下文目录">填入本机上下文目录</button>
-        <button id="dirStageAllow" disabled type="button" data-i18n="预填当前账号或主机回传白名单">预填当前账号或主机回传白名单</button>
+        <button id="dirStageOutput" disabled type="button" data-i18n="填入本机 Direct 产物目录">设为交付目录</button>
+        <button id="dirStageContext" disabled type="button" data-i18n="填入本机上下文目录">设为上下文</button>
+        <button id="dirStageAllow" disabled type="button" data-i18n="预填当前账号或主机回传白名单">添加回传目录</button>
       </div>
-      <div class="muted" data-i18n="推荐配置仅预填；确认下方作用域和目录后点击对应保存，不会自动授权或重启。">推荐配置仅预填；确认下方作用域和目录后点击对应保存，不会自动授权或重启。</div>
+      <div class="muted" data-i18n="推荐配置仅预填；确认下方作用域和目录后点击对应保存，不会自动授权或重启。">仅预填。确认范围后保存，不自动授权或重启。</div>
     </div>
     <div class="card">
-      <div class="row">
-        <strong data-i18n="上下文 / 规范目录">上下文 / 规范目录</strong>
-      </div>
-      <div class="muted" style="margin:6px 0 4px;" data-i18n="Bridge 本机目录：仅会话首次同步时注入目录和 Markdown 文件清单，不会自动同步远程资料。">Bridge 本机目录：仅会话首次同步时注入目录和 Markdown 文件清单，不会自动同步远程资料。</div>
-      <input type="text" id="contextDirInput" placeholder="如 ~/.orca/bots/windows 或留空" data-i18n-placeholder="如 ~/.orca/bots/windows 或留空" />
-    </div>
-    <div class="card">
-      <strong data-i18n="本机 Direct 专属产物目录">本机 Direct 专属产物目录</strong>
-      <div class="muted" data-i18n="仅本机 Direct 生效，自动授权独立会话子目录，不授权整个根目录；远程请设置对应 SSH 主机回传白名单。">仅本机 Direct 生效，自动授权独立会话子目录，不授权整个根目录；远程请设置对应 SSH 主机回传白名单。</div>
-      <label for="outputDirInput" data-i18n="产物输出目录">产物输出目录</label>
-      <input type="text" id="outputDirInput" placeholder="D:\WeComOrca\wecom-outputs" />
+      <strong data-i18n="目录配置">目录配置</strong>
+      <label for="outputDirInput" data-i18n="本机 Direct 专属产物目录">本机 Direct 交付目录</label>
+      <input type="text" id="outputDirInput" placeholder="D:/WeComOrca/out · /home/user/out" />
+      <div class="muted" data-i18n="仅本机 Direct 生效，自动授权独立会话子目录，不授权整个根目录；远程请设置对应 SSH 主机回传白名单。">只授权本机 Direct 会话子目录；远程使用主机授权。</div>
+      <label for="contextDirInput" data-i18n="上下文 / 规范目录">上下文目录</label>
+      <input type="text" id="contextDirInput" placeholder="绝对路径或留空" data-i18n-placeholder="如 ~/.orca/bots/windows 或留空" />
+      <div class="muted" data-i18n="Bridge 本机目录：仅会话首次同步时注入目录和 Markdown 文件清单，不会自动同步远程资料。">本机规则目录；首次会话注入清单，不同步远程文件。</div>
     </div>
     <div class="card" id="filePolicyCard">
       <div class="row">
         <strong data-i18n="文件回传权限">文件回传权限</strong>
-        <button type="button" id="fpReload" data-i18n="重新读取（放弃未保存编辑）">重新读取（放弃未保存编辑）</button>
+        <button type="button" id="fpReload" data-i18n="重新读取（放弃未保存编辑）">重载（丢弃草稿）</button>
       </div>
-      <div class="muted" data-i18n="空本地白名单仅允许本会话附件与安全专属产物目录，不允许任意文件。可显式授权可信目录；敏感文件、系统路径和大小检查仍生效。">空本地白名单仅允许本会话附件与安全专属产物目录，不允许任意文件。可显式授权可信目录；敏感文件、系统路径和大小检查仍生效。</div>
+      <div class="muted" data-i18n="空本地白名单仅允许本会话附件与安全专属产物目录，不允许任意文件。可显式授权可信目录；敏感文件、系统路径和大小检查仍生效。">本机默认仅会话；远程默认禁止。敏感文件和大小限制始终有效。</div>
       <div class="muted" id="fpStatus" role="status" style="white-space:pre-wrap;margin:8px 0"></div>
       <div class="muted" id="fpRunning" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
-      <label for="fpLocal" data-i18n="全局本地附加允许目录（每行一个绝对路径）">全局本地附加允许目录（每行一个绝对路径）</label>
-      <textarea id="fpLocal" rows="3" placeholder="D:\trusted-reports"></textarea>
-      <label for="fpRemote" data-i18n="全局远程允许目录（每行一个 POSIX 绝对子目录，空列表禁止远程文件）">全局远程允许目录（每行一个 POSIX 绝对子目录，空列表禁止远程文件）</label>
-      <textarea id="fpRemote" rows="3" placeholder="/srv/reports"></textarea>
-      <button type="button" id="fpSaveGlobal" disabled data-i18n="保存全局目录权限">保存全局目录权限</button>
       <details style="margin-top:12px">
-        <summary data-i18n="账号本地权限覆盖">账号本地权限覆盖</summary>
+        <summary data-i18n="账号本地权限覆盖">账号授权 · 本机</summary>
         <label for="fpAccount" data-i18n="账号">账号</label>
         <select id="fpAccount"></select>
         <select id="fpAccountMode">
-          <option value="inherit" data-i18n="继承全局目录">继承全局目录</option>
-          <option value="override" data-i18n="使用独立目录列表（替换全局，空列表仅会话）">使用独立目录列表（替换全局，空列表仅会话）</option>
+          <option value="inherit" data-i18n="继承全局目录">继承全局</option>
+          <option value="override" data-i18n="使用独立目录列表（替换全局，空列表仅会话）">独立授权（空列表仅会话）</option>
         </select>
         <textarea id="fpAccountRoots" rows="3" disabled></textarea>
-        <button type="button" id="fpSaveAccount" disabled data-i18n="保存账号目录权限">保存账号目录权限</button>
+        <button type="button" id="fpSaveAccount" disabled data-i18n="保存账号目录权限">保存账号授权</button>
       </details>
       <details style="margin-top:12px">
-        <summary data-i18n="远程主机目录权限覆盖">远程主机目录权限覆盖</summary>
-        <label for="fpHost" data-i18n="Orca 目标 @ 后的远程主机标识">Orca 目标 @ 后的远程主机标识</label>
+        <summary data-i18n="远程主机目录权限覆盖">主机授权 · SSH</summary>
+        <label for="fpHost" data-i18n="Orca 目标 @ 后的远程主机标识">远程主机（目标 @ 后）</label>
         <input id="fpHost" list="fpHostList" placeholder="work-host" />
         <datalist id="fpHostList"></datalist>
         <select id="fpHostMode">
-          <option value="inherit" data-i18n="继承全局目录">继承全局目录</option>
-          <option value="override" data-i18n="使用独立目录列表（替换全局，空列表禁止远程文件）">使用独立目录列表（替换全局，空列表禁止远程文件）</option>
+          <option value="inherit" data-i18n="继承全局目录">继承全局</option>
+          <option value="override" data-i18n="使用独立目录列表（替换全局，空列表禁止远程文件）">独立授权（空列表禁止回传）</option>
         </select>
         <textarea id="fpHostRoots" rows="3" disabled></textarea>
-        <button type="button" id="fpSaveHost" disabled data-i18n="保存主机目录权限">保存主机目录权限</button>
+        <button type="button" id="fpSaveHost" disabled data-i18n="保存主机目录权限">保存主机授权</button>
       </details>
-      <div class="muted" data-i18n="文件目录权限独立保存；只有安全重启 Bridge 后生效，不会自动重启。">文件目录权限独立保存；只有安全重启 Bridge 后生效，不会自动重启。</div>
+      <details id="fpGlobalDetails" class="compact-detail">
+        <summary data-i18n="全局授权（高级）">全局授权（高级）</summary>
+        <div id="fpGlobalRunning" class="muted summary-lines"></div>
+      <label for="fpLocal" data-i18n="全局本地附加允许目录（每行一个绝对路径）">全局本机目录 · 每行一个绝对路径</label>
+      <textarea id="fpLocal" rows="3" placeholder="D:\trusted-reports"></textarea>
+      <label for="fpRemote" data-i18n="全局远程允许目录（每行一个 POSIX 绝对子目录，空列表禁止远程文件）">全局 SSH 目录 · 每行一个 POSIX 路径</label>
+      <textarea id="fpRemote" rows="3" placeholder="/srv/reports"></textarea>
+      <button type="button" id="fpSaveGlobal" disabled data-i18n="保存全局目录权限">保存全局授权</button>
+      </details>
+      <div class="muted" data-i18n="文件目录权限独立保存；只有安全重启 Bridge 后生效，不会自动重启。">独立保存，安全重启后生效。</div>
     </div>
   </div><!-- /panel-directories -->
 
@@ -521,22 +521,22 @@
       <strong data-i18n="当前企微账号">当前企微账号</strong>
       <span class="muted" id="accountCountLabel" data-i18n="单账号模式">单账号模式</span>
     </div>
-    <label for="accountSelect" data-i18n="切换要查看/配置的企微账号（路由与邮箱各自独立）">切换要查看/配置的企微账号（路由与邮箱各自独立）</label>
+    <label for="accountSelect" data-i18n="切换要查看/配置的企微账号（路由与邮箱各自独立）">选择账号</label>
     <select id="accountSelect">
       <option value="default">default</option>
     </select>
     <div class="row" style="margin-top:10px;">
       <div>
-        <span data-i18n="账号启用状态">账号启用状态</span>
+        <span data-i18n="账号启用状态">账号状态</span>
         <span class="badge-disabled" id="acctDisabledBadge" hidden data-i18n="已停用">已停用</span>
-        <div class="muted" id="acctEnabledHint" data-i18n="停用会断开该账号的企微长连接并保留凭证，可随时重新启用">停用会断开该账号的企微长连接并保留凭证，可随时重新启用</div>
+        <div class="muted" id="acctEnabledHint" data-i18n="停用会断开该账号的企微长连接并保留凭证，可随时重新启用">停用仅断开连接，保留凭证。</div>
       </div>
       <button type="button" id="acctEnabledBtn" data-i18n="停用此账号">停用此账号</button>
     </div>
     <div style="margin-top:14px;">
-      <strong data-i18n="当前企微账号绑定">当前企微账号绑定</strong>
+      <strong data-i18n="当前企微账号绑定">绑定机器人</strong>
       <div class="muted" style="margin:6px 0;"><span data-i18n="绑定目标：">绑定目标：</span><strong id="pairAccountTarget">—</strong></div>
-      <div class="muted" id="pairAccountState" data-i18n="等待加载账号状态。">等待加载账号状态。</div>
+      <div class="muted" id="pairAccountState" data-i18n="等待加载账号状态。">读取账号中…</div>
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" id="pairBtn" data-i18n="扫码绑定当前企微账号" disabled>扫码绑定当前企微账号</button>
         <button type="button" id="pairCancelBtn" data-i18n="取消扫码" hidden>取消扫码</button>
@@ -548,71 +548,68 @@
 
   <div class="card">
     <div class="row">
-      <strong data-i18n="私聊与默认路由">私聊与默认路由</strong>
-      <span class="muted" data-i18n="切换后热生效并写入 config.toml">切换后热生效并写入 config.toml</span>
+      <strong data-i18n="私聊与默认路由">默认路由</strong>
+      <span class="muted" data-i18n="切换后热生效并写入 config.toml">保存后生效</span>
     </div>
 
     <label data-i18n="投递模式">投递模式</label>
     <div class="mode-grid" id="modeGrid">
       <label class="mode-card" data-mode="mail">
         <input type="radio" name="routeMode" value="mail" />
-        <strong data-i18n="📧 异步任务 · Mail">📧 异步任务 · Mail</strong>
-        <span class="d" data-i18n="orchestration send + 邮箱轮询，兼容群协作 / 远程">orchestration send + 邮箱轮询，兼容群协作 / 远程</span>
+        <strong data-i18n="📧 异步任务 · Mail">📧 Mail</strong>
+        <span class="d" data-i18n="orchestration send + 邮箱轮询，兼容群协作 / 远程">远程 / 群协作</span>
       </label>
       <label class="mode-card" data-mode="direct">
         <input type="radio" name="routeMode" value="direct" />
-        <strong data-i18n="⚡ 直接对话 · Direct">⚡ 直接对话 · Direct</strong>
-        <span class="d" data-i18n="agent send 直投 + 真终态，仅本机 Bot">agent send 直投 + 真终态，仅本机 Bot</span>
+        <strong data-i18n="⚡ 直接对话 · Direct">⚡ Direct</strong>
+        <span class="d" data-i18n="agent send 直投 + 真终态，仅本机 Bot">本机 Bot，等待真实终态</span>
       </label>
       <label class="mode-card" data-mode="terminal">
         <input type="radio" name="routeMode" value="terminal" />
         <strong data-i18n="🖥️ 终端直连">🖥️ 终端直连</strong>
-        <span class="d" data-i18n="terminal send 投 Orca 终端窗格">terminal send 投 Orca 终端窗格</span>
+        <span class="d" data-i18n="terminal send 投 Orca 终端窗格">现有终端窗格</span>
       </label>
     </div>
 
-    <div class="route-preview" id="routePreview"></div>
-
-    <label for="targetSelect" data-i18n="目标 Bot / 群组 / 终端">目标 Bot / 群组 / 终端</label>
+    <label for="targetSelect" data-i18n="目标 Bot / 群组 / 终端">Orca 目标</label>
     <select id="targetSelect">
       <option value="" data-i18n="跟随当前激活终端（active）">跟随当前激活终端（active）</option>
     </select>
-    <div class="muted" style="margin: 6px 0 0;" data-i18n-html="选 bot:* = ...">
-      选 <code>bot:*</code> = 投递到该 Bot 的 Home Chat（默认、开箱即用）；选 <code>chat:*</code> = 投递到 Orca 群聊房间，需桥接发件身份是该群成员，否则会被 Orca 拒绝。
-    </div>
+    <div class="muted" style="margin:6px 0 0;" data-i18n="Bot 默认投 Home Chat；群聊直投要求发件人是群成员。">Bot 默认投 Home Chat；群聊直投要求发件人是群成员。</div>
+    <div class="route-preview" id="routePreview"></div>
     <details id="createBotDetails" style="margin-top:10px;">
       <summary data-i18n="＋ 新建 Orca Bot">＋ 新建 Orca Bot</summary>
-      <div class="muted" style="margin-top:6px;" data-i18n="创建用于处理企微消息的 Orca Bot，不等于注册企微账号。创建后可自行选择路由或群协作。">创建用于处理企微消息的 Orca Bot，不等于注册企微账号。创建后可自行选择路由或群协作。</div>
-      <label for="newBotNameInput" data-i18n="新 Orca Bot 名称">新 Orca Bot 名称</label>
+      <div class="muted" style="margin-top:6px;" data-i18n="创建用于处理企微消息的 Orca Bot，不等于注册企微账号。创建后可自行选择路由或群协作。">创建 Orca Bot，不会新增企微账号或切换路由。</div>
+      <label for="newBotNameInput" data-i18n="新 Orca Bot 名称">Bot 名称</label>
       <input type="text" id="newBotNameInput" placeholder="如 wecom-bridge-dev" data-i18n-placeholder="如 wecom-bridge-dev" />
-      <label for="createViaBotSelect" data-i18n="发起创建的 Orca Bot（可自动选择）">发起创建的 Orca Bot（可自动选择）</label>
+      <label for="createViaBotSelect" data-i18n="发起创建的 Orca Bot（可自动选择）">发起者（可自动）</label>
       <select id="createViaBotSelect">
         <option value="" data-i18n="自动选择现有 Orca Bot">自动选择现有 Orca Bot</option>
       </select>
-      <div class="muted" style="margin:6px 0;" data-i18n="通过现有 Orca Bot 发起创建申请，需要在 Orca 会话中的 Create bot 卡片确认。">通过现有 Orca Bot 发起创建申请，需要在 Orca 会话中的 Create bot 卡片确认。</div>
-      <button type="button" id="createBotBtn" class="primary" data-i18n="请求新建 Orca Bot">请求新建 Orca Bot</button>
+      <div class="muted" style="margin:6px 0;" data-i18n="通过现有 Orca Bot 发起创建申请，需要在 Orca 会话中的 Create bot 卡片确认。">在 Orca 的 Create bot 卡片确认。</div>
+      <button type="button" id="createBotBtn" class="primary" data-i18n="请求新建 Orca Bot">申请创建</button>
       <div class="footer-msg" id="createBotMsg" aria-live="polite"></div>
     </details>
-    <label for="fromInput" data-i18n="编排发件身份（orchestration_from，可用可写）">编排发件身份（orchestration_from，可用可写）</label>
-    <input type="text" id="fromInput" list="fromSuggest" placeholder="自动创建并固定 wecom-bridge；投递群聊时填群成员句柄" data-i18n-placeholder="自动创建并固定 wecom-bridge；投递群聊时填群成员句柄" />
-    <div class="muted" id="fromHint" style="display:none; margin-top:4px;" data-i18n="仅 Mail 模式使用；Direct / 终端直连不需要编排邮件身份（已置灰，值仍保留）。">仅 Mail 模式使用；Direct / 终端直连不需要编排邮件身份（已置灰，值仍保留）。</div>
+    <label for="fromInput" data-i18n="编排发件身份（orchestration_from，可用可写）">Mail 发件身份</label>
+    <input type="text" id="fromInput" list="fromSuggest" placeholder="留空自动创建；群聊需成员身份" data-i18n-placeholder="自动创建并固定 wecom-bridge；投递群聊时填群成员句柄" />
+    <div class="muted" id="fromHint" style="display:none; margin-top:4px;" data-i18n="仅 Mail 模式使用；Direct / 终端直连不需要编排邮件身份（已置灰，值仍保留）。">仅 Mail 使用，其他模式保留原值。</div>
     <datalist id="fromSuggest"></datalist>
   </div>
 
   <div class="card">
     <details>
-      <summary data-i18n="新增企微接入账号">新增企微接入账号</summary>
+      <summary data-i18n="新增企微接入账号">新增企微账号</summary>
       <div class="muted" style="margin-top:6px;" data-i18n="新增账号必须通过企业微信扫码绑定，可选择独立 Orca Bot 路由；不会覆盖已有账号。扫码成功后才能新增。">
-        新增账号必须通过企业微信扫码绑定，可选择独立 Orca Bot 路由；不会覆盖已有账号。扫码成功后才能新增。
+        扫码成功后新增，不覆盖已有账号。
       </div>
-      <label for="newAcctId" data-i18n="账号 ID（英文/数字/下划线/短横线，如 dev、ops）">账号 ID（英文/数字/下划线/短横线，如 dev、ops）</label>
+      <label for="newAcctId" data-i18n="账号 ID（英文/数字/下划线/短横线，如 dev、ops）">账号 ID（字母、数字、_、-）</label>
       <input type="text" id="newAcctId" placeholder="如 ops" data-i18n-placeholder="如 ops" />
-      <label for="newAcctBotName" data-i18n="企微机器人 @ 显示名称（可选）">企微机器人 @ 显示名称（可选）</label>
+      <label for="newAcctBotName" data-i18n="企微机器人 @ 显示名称（可选）">机器人 @ 名称（可选）</label>
       <input type="text" id="newAcctBotName" placeholder="如 OpsBot" data-i18n-placeholder="如 OpsBot" />
-      <label for="newAcctTarget" data-i18n="初始 Orca 路由（建议使用独立 bot:<名称>）">初始 Orca 路由（建议使用独立 bot:&lt;名称&gt;）</label>
+      <label for="newAcctTarget" data-i18n="初始 Orca 路由（建议使用独立 bot:<名称>）">初始 Orca 目标（建议独立 Bot）</label>
       <input type="text" id="newAcctTarget" list="newAcctTargetSuggest" placeholder="如 bot:wecom-bridge-ops" data-i18n-placeholder="如 bot:wecom-bridge-ops" />
       <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" id="newAcctPairBtn" data-i18n="扫码获取新企微机器人凭证">扫码获取新企微机器人凭证</button>
+        <button type="button" id="newAcctPairBtn" data-i18n="扫码获取新企微机器人凭证">扫码绑定新机器人</button>
         <button type="button" id="newAcctPairCancelBtn" data-i18n="取消扫码" hidden>取消扫码</button>
       </div>
       <datalist id="newAcctTargetSuggest"></datalist>
@@ -631,23 +628,21 @@
 
   <div class="card">
     <div class="row">
-      <strong data-i18n="群协作一键配置">群协作一键配置</strong>
-      <span class="muted" data-i18n="写入 SOUL、切换默认路由并启用群协作">写入 SOUL、切换默认路由并启用群协作</span>
+      <strong data-i18n="群协作一键配置">群协作配置</strong>
+      <span class="muted" data-i18n="写入 SOUL、切换默认路由并启用群协作">确认后更新规则与路由</span>
     </div>
     <div class="muted" style="margin:6px 0;"><span data-i18n="当前企微账号：">当前企微账号：</span><strong id="groupAccountTarget">—</strong></div>
-    <label for="relayBotSelect" data-i18n="转发 Bot（收到企微消息后 @ 群成员协作）">转发 Bot（收到企微消息后 @ 群成员协作）</label>
+    <label for="relayBotSelect" data-i18n="转发 Bot（收到企微消息后 @ 群成员协作）">转发 Bot</label>
     <select id="relayBotSelect">
       <option value="" data-i18n="选择 Bot…">选择 Bot…</option>
     </select>
-    <label for="groupSelect" data-i18n="目标群组（用于写 SOUL）">目标群组（用于写 SOUL）</label>
+    <label for="groupSelect" data-i18n="目标群组（用于写 SOUL）">目标 Orca 群</label>
     <select id="groupSelect">
       <option value="" data-i18n="手动填写群名">手动填写群名</option>
     </select>
     <input type="text" id="groupNameInput" placeholder="群名，如 Develop" data-i18n-placeholder="群名，如 Develop" />
-    <div class="muted" style="margin: 8px 0 10px;" data-i18n-html="一键写入该 Bot 的 SOUL">
-      一键写入该 Bot 的 SOUL（动态 @ 群成员协作）并把桥接默认目标切到它。若它还没进目标群，需到 Orca 界面拖一次（一次性）。
-    </div>
-    <div class="muted" style="margin: 8px 0;" data-i18n="群协作使用已有 Orca Bot。需要创建请前往账号与路由。">群协作使用已有 Orca Bot。需要创建请前往账号与路由。</div>
+    <div class="muted" style="margin:8px 0;" data-i18n="写入 SOUL 并切换默认路由；Bot 需先加入目标群。">写入 SOUL 并切换默认路由；Bot 需先加入目标群。</div>
+    <div class="muted" style="margin: 8px 0;" data-i18n="群协作使用已有 Orca Bot。需要创建请前往账号与路由。">使用已有 Bot；新建请前往账号与路由。</div>
     <button type="button" id="setupBtn" class="primary" data-i18n="写 SOUL 并切换路由" disabled>写 SOUL 并切换路由</button>
     <button type="button" id="openCreateBotBtn" style="margin-left:6px" data-i18n="前往账号与路由">前往账号与路由</button>
     <div class="footer-msg" id="setupMsg"></div>
@@ -658,10 +653,10 @@
   <div class="tab-panel" id="panel-sessions">
     <div class="card">
       <div class="row">
-        <strong data-i18n="会话记录（sessionKey ↔ Orca 会话绑定）">会话记录（sessionKey ↔ Orca 会话绑定）</strong>
+        <strong data-i18n="会话记录（sessionKey ↔ Orca 会话绑定）">会话绑定</strong>
         <button type="button" id="sessionsRefreshBtn" data-i18n="刷新会话">刷新会话</button>
       </div>
-      <div class="muted" style="margin:6px 0 8px;" data-i18n="展示桥接侧维护的会话与绑定的 Orca 会话 ID、Bot 别名、轮次数与最近更新时间。">展示桥接侧维护的会话与绑定的 Orca 会话 ID、Bot 别名、轮次数与最近更新时间。</div>
+      <div class="muted" style="margin:6px 0 8px;" data-i18n="展示桥接侧维护的会话与绑定的 Orca 会话 ID、Bot 别名、轮次数与最近更新时间。">企微会话、Orca 目标与轮次。</div>
       <div id="sessionsList" class="sessions-list"></div>
     </div>
   </div><!-- /panel-sessions -->
@@ -688,23 +683,23 @@
   <div class="tab-panel" id="panel-stats">
     <div class="card">
       <div class="row">
-        <strong data-i18n="任务统计与处理流程">任务统计与处理流程</strong>
+        <strong data-i18n="任务统计与处理流程">运行统计</strong>
         <button type="button" id="statsRefreshBtn" data-i18n="刷新">刷新</button>
       </div>
-      <div class="muted" style="margin:6px 0 8px;" data-i18n="实时聚合自 bridge.db：轮次、趋势、时延、回传路由与任务处理管线。">实时聚合自 bridge.db：轮次、趋势、时延、回传路由与任务处理管线。</div>
+      <div class="muted" style="margin:6px 0 8px;" data-i18n="实时聚合自 bridge.db：轮次、趋势、时延、回传路由与任务处理管线。">执行、回传与时延分开统计。</div>
       <div id="statCards" style="display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px;"></div>
     </div>
     <div class="card">
       <strong data-i18n="当前账号 · 最近 20 条任务">当前账号 · 最近 20 条任务</strong>
-      <p class="muted" data-i18n="在原企微会话发送 /tasks 查看个人任务。/resume 编号 按当前设置恢复未提交任务，/resend 编号 仅重发已有结果。">在原企微会话发送 /tasks 查看个人任务。/resume 编号 按当前设置恢复未提交任务，/resend 编号 仅重发已有结果。</p>
+      <p class="muted" data-i18n="在原企微会话发送 /tasks 查看个人任务。/resume 编号 按当前设置恢复未提交任务，/resend 编号 仅重发已有结果。">企微：/tasks 查询；/resume 恢复未提交；/resend 重发结果。</p>
       <div id="taskHistory" class="doctor-list" style="max-height:280px;overflow:auto" aria-live="polite"></div>
     </div>
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px;">
         <strong data-i18n="近 7 天消息趋势">近 7 天消息趋势</strong>
         <span style="display:flex; gap:16px; font-size:12px; color:var(--muted);">
-          <span style="display:flex; align-items:center; gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--accent);display:inline-block;"></span><span data-i18n="接收（企微用户）">接收（企微用户）</span></span>
-          <span style="display:flex; align-items:center; gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--ok,#34d399);display:inline-block;"></span><span data-i18n="回复（回传企微）">回复（回传企微）</span></span>
+          <span style="display:flex; align-items:center; gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--accent);display:inline-block;"></span><span data-i18n="接收（企微用户）">接收</span></span>
+          <span style="display:flex; align-items:center; gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--ok,#34d399);display:inline-block;"></span><span data-i18n="回复（回传企微）">回传</span></span>
         </span>
       </div>
       <div id="statsTrend" style="margin-top:10px;"></div>
@@ -1079,7 +1074,151 @@
     }
     let lang = resolveLocale();
     let isEnglish = lang.startsWith("en");
+    // Stable translation keys, compact review of user-facing labels in both languages.
+    const SHORT_COPY = {
+      "以下设置仅对当前账号生效。本机直投输出根目录只自动授权专属会话子目录，不授权整个根目录。": ["仅当前账号生效。", "Applies to this account only."],
+      "系统提示词（System Prompt）": ["系统提示词", "System prompt"],
+      "这里只放角色与行为规范；大段业务资料请放「上下文 / 规范目录」。": ["填写角色和行为规则；资料放上下文目录。", "Role and behavior rules; keep reference files in context."],
+      "多行 Markdown，留空则使用内置默认": ["留空使用默认规则", "Blank uses default rules"],
+      "在工作目录与文件中配置上下文": ["配置上下文目录", "Context directory"],
+      "在工作目录与文件中配置产物与回传": ["配置文件与产物", "File and output settings"],
+      "注入桥接指令块（[WECOM_BRIDGE] 等）": ["启用桥接指令", "Bridge instructions"],
+      "会话内直答、忽略 botRequest JSON、不发 orchestration reply、产物目录": ["引导任务回复与文件交付", "Guide replies and file delivery"],
+      "解析追问建议（<followups>）": ["追问建议", "Follow-up suggestions"],
+      "提取回复末尾的追问并降级为「你可以继续问」文本列表": ["显示建议的后续问题", "Show suggested follow-ups"],
+      "聚合多条 assistant 输出": ["合并多条回复", "Merge replies"],
+      "群协作 / 分步汇报时聚合本轮多条回复，而非只取末条": ["保留本轮全部回复", "Keep all replies for this turn"],
+      "仅对群聊请求提示 Bot 在指定 Orca 群协作。私聊不启用。": ["仅群聊启用，私聊不变。", "Groups only; private chats unchanged."],
+      "历史上下文条数": ["历史条数", "History messages"],
+      "单条历史字符上限": ["单条字符上限", "Chars per message"],
+      "任务超时（毫秒）": ["超时（毫秒）", "Timeout (ms)"],
+      "安全档位": ["执行模式", "Execution mode"],
+      "自动执行（默认）": ["自动执行", "Automatic"],
+      "需确认模式": ["执行前确认", "Confirm first"],
+      "只读仅提示 Agent 不写文件，实际权限由 Orca 与 Agent 决定；confirm 执行前发确认卡。": ["只读是提示，不是沙箱；确认模式先审批。", "Read-only is a prompt, not a sandbox. Confirm requires approval."],
+      "投递模式（Mail / Direct / 终端直连）请在「账号与路由」页配置。": ["投递模式见「账号与路由」。", "Delivery mode: Accounts & routing."],
+      "仅群聊 @ 机器人响应": ["群聊仅 @ 时响应", "Groups: respond to @mentions"],
+      "开启后群聊内需 @机器人 才触发 Orca 执行": ["关闭后响应所有群消息。", "Off: respond to all group messages."],
+      "群聊会话隔离": ["群聊上下文", "Group context"],
+      "per_user（每人独立上下文）": ["每人独立", "Per user"],
+      "shared_room（整群共享上下文）": ["整群共享", "Shared group"],
+      "企微机器人 @ 显示名称（用于剔除 @前缀）": ["机器人 @ 名称", "Bot @ name"],
+      "当前账号与执行位置": ["当前工作区", "Current workspace"],
+      "自动检测目录": ["检测工作区", "Discover"],
+      "Orca 工作区决定 Agent 实际访问权限；以下设置只引导产物输出和控制 Bridge 文件回传，不是 Agent 沙箱。": ["Agent 访问权限由 Orca 管理；此处仅设置产物和回传。", "Orca controls Agent access; this panel configures output and delivery."],
+      "选择 Orca 报告的工作区": ["使用工作区", "Use workspace"],
+      "选择推荐产物目录": ["使用推荐目录", "Use recommendation"],
+      "创建推荐专属目录": ["创建推荐目录", "Create recommended folder"],
+      "当前目标的绝对目录（手动输入或浏览子目录）": ["目录（当前主机的绝对路径）", "Directory (absolute path on target)"],
+      "上一级目录": ["上一级", "Parent"],
+      "浏览子目录": ["浏览", "Browse"],
+      "检测目录权限": ["检测权限", "Check access"],
+      "检测本机写权限会创建并删除随机测试文件；远程仅检查 SSH 身份的权限位。不读取文件内容。": ["本机临时写测后删除；远程仅检测 SSH 权限。不读取文件。", "Local: temporary write test and cleanup. SSH: permission check only. No file contents."],
+      "填入本机 Direct 产物目录": ["设为交付目录", "Set output root"],
+      "填入本机上下文目录": ["设为上下文", "Set context"],
+      "预填当前账号或主机回传白名单": ["添加回传目录", "Add delivery folder"],
+      "推荐配置仅预填；确认下方作用域和目录后点击对应保存，不会自动授权或重启。": ["仅预填。确认范围后保存，不自动授权或重启。", "Stages only. Review and save; no automatic granting or restart."],
+      "上下文 / 规范目录": ["上下文目录", "Context directory"],
+      "Bridge 本机目录：仅会话首次同步时注入目录和 Markdown 文件清单，不会自动同步远程资料。": ["本机规则目录；首次会话注入清单，不同步远程文件。", "Local rules folder; list supplied on first session, no remote sync."],
+      "本机 Direct 专属产物目录": ["本机 Direct 交付目录", "Local Direct output root"],
+      "仅本机 Direct 生效，自动授权独立会话子目录，不授权整个根目录；远程请设置对应 SSH 主机回传白名单。": ["只授权本机 Direct 会话子目录；远程使用主机授权。", "Local Direct: conversation subfolder only. Remote: host allowlist."],
+      "产物输出目录": ["输出根目录", "Output root"],
+      "重新读取（放弃未保存编辑）": ["重载（丢弃草稿）", "Reload (discard edits)"],
+      "空本地白名单仅允许本会话附件与安全专属产物目录，不允许任意文件。可显式授权可信目录；敏感文件、系统路径和大小检查仍生效。": ["本机默认仅会话；远程默认禁止。敏感文件和大小限制始终有效。", "Local: conversation only by default. Remote: denied by default. Sensitive paths and size limits always apply."],
+      "全局本地附加允许目录（每行一个绝对路径）": ["全局本机目录 · 每行一个绝对路径", "Global local folders · one absolute path per line"],
+      "全局远程允许目录（每行一个 POSIX 绝对子目录，空列表禁止远程文件）": ["全局 SSH 目录 · 每行一个 POSIX 路径", "Global SSH folders · one absolute POSIX path per line"],
+      "保存全局目录权限": ["保存全局授权", "Save global access"],
+      "账号本地权限覆盖": ["账号授权 · 本机", "Account access · local"],
+      "继承全局目录": ["继承全局", "Inherit global"],
+      "使用独立目录列表（替换全局，空列表仅会话）": ["独立授权（空列表仅会话）", "Override (empty: conversation only)"],
+      "保存账号目录权限": ["保存账号授权", "Save account access"],
+      "远程主机目录权限覆盖": ["主机授权 · SSH", "Host access · SSH"],
+      "Orca 目标 @ 后的远程主机标识": ["远程主机（目标 @ 后）", "SSH host (after @ in target)"],
+      "使用独立目录列表（替换全局，空列表禁止远程文件）": ["独立授权（空列表禁止回传）", "Override (empty: no delivery)"],
+      "保存主机目录权限": ["保存主机授权", "Save host access"],
+      "文件目录权限独立保存；只有安全重启 Bridge 后生效，不会自动重启。": ["独立保存，安全重启后生效。", "Save separately; applies after safe restart."],
+      "切换要查看/配置的企微账号（路由与邮箱各自独立）": ["选择账号", "Choose account"],
+      "账号启用状态": ["账号状态", "Account status"],
+      "停用会断开该账号的企微长连接并保留凭证，可随时重新启用": ["停用仅断开连接，保留凭证。", "Disable disconnects; credentials are kept."],
+      "当前企微账号绑定": ["绑定机器人", "Bot binding"],
+      "等待加载账号状态。": ["读取账号中…", "Loading account…"],
+      "扫码绑定当前企微账号": ["扫码绑定", "Scan to bind"],
+      "重新绑定当前企微账号": ["重新绑定", "Rebind"],
+      "新 Orca Bot 名称": ["Bot 名称", "Bot name"],
+      "发起创建的 Orca Bot（可自动选择）": ["发起者（可自动）", "Requester (auto supported)"],
+      "创建用于处理企微消息的 Orca Bot，不等于注册企微账号。创建后可自行选择路由或群协作。": ["创建 Orca Bot，不会新增企微账号或切换路由。", "Creates an Orca Bot, not a WeCom account or a route change."],
+      "通过现有 Orca Bot 发起创建申请，需要在 Orca 会话中的 Create bot 卡片确认。": ["在 Orca 的 Create bot 卡片确认。", "Confirm the Create bot card in Orca."],
+      "请求新建 Orca Bot": ["申请创建", "Request creation"],
+      "私聊与默认路由": ["默认路由", "Default route"],
+      "切换后热生效并写入 config.toml": ["保存后生效", "Applies on save"],
+      "目标 Bot / 群组 / 终端": ["Orca 目标", "Orca target"],
+      "📧 异步任务 · Mail": ["📧 Mail", "📧 Mail"],
+      "⚡ 直接对话 · Direct": ["⚡ Direct", "⚡ Direct"],
+      "orchestration send + 邮箱轮询，兼容群协作 / 远程": ["远程 / 群协作", "Remote / groups"],
+      "agent send 直投 + 真终态，仅本机 Bot": ["本机 Bot，等待真实终态", "Local Bot; confirms completion"],
+      "terminal send 投 Orca 终端窗格": ["现有终端窗格", "Existing terminal"],
+      "编排发件身份（orchestration_from，可用可写）": ["Mail 发件身份", "Mail sender"],
+      "自动创建并固定 wecom-bridge；投递群聊时填群成员句柄": ["留空自动创建；群聊需成员身份", "Auto if blank; groups require a member"],
+      "仅 Mail 模式使用；Direct / 终端直连不需要编排邮件身份（已置灰，值仍保留）。": ["仅 Mail 使用，其他模式保留原值。", "Mail only; other modes retain the value."],
+      "新增企微接入账号": ["新增企微账号", "Add WeCom account"],
+      "新增账号必须通过企业微信扫码绑定，可选择独立 Orca Bot 路由；不会覆盖已有账号。扫码成功后才能新增。": ["扫码成功后新增，不覆盖已有账号。", "Scan first. Existing accounts are not overwritten."],
+      "账号 ID（英文/数字/下划线/短横线，如 dev、ops）": ["账号 ID（字母、数字、_、-）", "Account ID (letters, digits, _, -)"],
+      "企微机器人 @ 显示名称（可选）": ["机器人 @ 名称（可选）", "Bot @ name (optional)"],
+      "初始 Orca 路由（建议使用独立 bot:<名称>）": ["初始 Orca 目标（建议独立 Bot）", "Initial target (separate Bot recommended)"],
+      "扫码获取新企微机器人凭证": ["扫码绑定新机器人", "Scan new bot"],
+      "群协作一键配置": ["群协作配置", "Group collaboration"],
+      "写入 SOUL、切换默认路由并启用群协作": ["确认后更新规则与路由", "Updates SOUL and route on confirmation"],
+      "转发 Bot（收到企微消息后 @ 群成员协作）": ["转发 Bot", "Relay Bot"],
+      "目标群组（用于写 SOUL）": ["目标 Orca 群", "Target Orca group"],
+      "群协作使用已有 Orca Bot。需要创建请前往账号与路由。": ["使用已有 Bot。", "Use an existing Bot."],
+      "写 SOUL 并切换路由": ["更新 SOUL 与路由", "Update SOUL & route"],
+      "会话记录（sessionKey ↔ Orca 会话绑定）": ["会话绑定", "Session bindings"],
+      "展示桥接侧维护的会话与绑定的 Orca 会话 ID、Bot 别名、轮次数与最近更新时间。": ["企微会话、Orca 目标与轮次。", "WeCom sessions, Orca targets and turns."],
+      "任务统计与处理流程": ["运行统计", "Runtime statistics"],
+      "实时聚合自 bridge.db：轮次、趋势、时延、回传路由与任务处理管线。": ["执行、回传与时延分开统计。", "Execution, delivery and latency counted separately."],
+      "在原企微会话发送 /tasks 查看个人任务。/resume 编号 按当前设置恢复未提交任务，/resend 编号 仅重发已有结果。": ["企微：/tasks 查询；/resume 恢复未提交；/resend 重发结果。", "WeCom: /tasks list; /resume unsubmitted; /resend stored result."],
+      "接收（企微用户）": ["接收", "Inbound"],
+      "回复（回传企微）": ["回传", "Delivered"],
+      "托管服务与自检": ["Bridge 服务", "Bridge service"],
+      "正在连接本机 wecom-orca-bridge 管理 API": ["正在连接本机服务…", "Connecting to local service…"],
+      "管理企微账号": ["管理账号", "Manage accounts"],
+      "复制脱敏诊断": ["复制诊断", "Copy redacted diagnostics"],
+      "一键自检": ["自检", "Doctor"],
+      "多账号隔离（{n} 个账号）": ["{n} 个账号", "{n} accounts"],
+      "Bot 默认投 Home Chat；群聊直投要求发件人是群成员。": ["Bot 默认投 Home Chat；群聊直投要求发件人是群成员。", "Bot routes to Home Chat; direct group delivery requires membership."],
+      "写入 SOUL 并切换默认路由；Bot 需先加入目标群。": ["写入 SOUL 并切换默认路由；Bot 需先加入目标群。", "Writes SOUL and switches default route; Bot must join the target group first."],
+      "版本与许可": ["版本与许可", "Build & license"],
+      "高级回复与上下文": ["高级回复与上下文", "Advanced replies & context"],
+      "群聊设置": ["群聊设置", "Group settings"],
+      "全局授权（高级）": ["全局授权（高级）", "Global access (advanced)"],
+      "目录配置": ["目录配置", "Directory settings"],
+      "企微用户": ["企微", "WeCom"],
+      "Bridge 投递": ["Bridge 投递", "Bridge sends"],
+      "终端回传": ["终端回传", "Terminal reply"],
+      "Bot 对话": ["Bot 对话", "Bot chat"],
+      "任务完成": ["任务完成", "Task completed"],
+      "群内协作": ["群内协作", "Group collaboration"],
+      "私聊协作": ["私聊协作", "Private collaboration"],
+      "邮件回传": ["邮件回传", "Mail reply"],
+      "群聊直投需群成员身份。建议选择 Bot 转发。": ["群聊直投需群成员身份。建议选择 Bot 转发。", "Direct group delivery requires membership. Relay via a Bot."],
+      "直接驱动已打开的终端。": ["直接驱动已打开的终端。", "Uses an open terminal pane."],
+      "仅本机 Bot；远程目标回退 Mail。": ["仅本机 Bot；远程目标回退 Mail。", "Local Bots only; remote targets fall back to Mail."],
+      "群聊请求在 Orca 群内协作，可见。": ["群聊请求在 Orca 群内协作，可见。", "Group requests collaborate visibly in Orca."],
+      "群协作未开启，成员私下协作。": ["群协作未开启，成员私下协作。", "Group collaboration off; members coordinate privately."],
+      "当前账号": ["当前账号", "Account"],
+      "激活终端": ["激活终端", "Active terminal"],
+      "群聊直投": ["群聊直投", "Direct group send"],
+      "需群成员身份": ["需群成员身份", "Membership required"],
+      "正在检测本机桥接运行时...": ["检测服务…", "Checking service…"],
+      "自动拉起": ["自动启动", "Auto start"],
+      "如 ~/.orca/bots/windows 或留空": ["绝对路径或留空", "Absolute path or blank"],
+      "跟随当前激活终端（active）": ["跟随激活终端", "Follow active terminal"],
+      "前往账号与路由": ["创建 Bot", "Create Bot"],
+      "刷新会话": ["刷新", "Refresh"],
+      "查询任务": ["查询", "Search"]
+    };
     function t(zh) {
+      if (Object.prototype.hasOwnProperty.call(SHORT_COPY, zh)) return SHORT_COPY[zh][isEnglish ? 1 : 0];
       if (isEnglish && Object.prototype.hasOwnProperty.call(EN, zh)) return EN[zh];
       return zh;
     }
@@ -1232,49 +1371,49 @@
         ? target.slice(4)
         : (target.startsWith("chat:") ? (target.replace(/^chat:/, "").split("/")[0] || "") : "");
 
-      const U = () => hops.push(["企微用户", "hop-user"]);
+      const U = () => hops.push([t("企微用户"), "hop-user"]);
 
       if (mode === "terminal") {
         U();
-        hops.push(["桥接 terminal send", ""]);
-        hops.push([target && !target.startsWith("bot:") && !target.startsWith("chat:") ? target : "激活终端", "hop-bot"]);
-        hops.push(["terminal read 取回信", ""]);
+        hops.push([t("Bridge 投递"), ""]);
+        hops.push([target && !target.startsWith("bot:") && !target.startsWith("chat:") ? target : t("激活终端"), "hop-bot"]);
+        hops.push([t("终端回传"), ""]);
         U();
-        notes.push("终端直连：把消息投进 Orca 的某个终端窗格执行，再读回新增输出。适合直接驱动某个打开的终端会话。");
+        notes.push(t("直接驱动已打开的终端。"));
       } else if (target.startsWith("chat:")) {
         el.classList.add("warn");
         U();
-        hops.push(["桥接 orchestration send --chat 群会话", "hop-warn"]);
-        hops.push(["⚠️ 被 Orca 拒绝", "hop-warn"]);
-        notes.push("直接投群（chat:…/bot-group-member）要求发件人是该群成员；桥接的编排邮箱终端不是群成员，会被 Orca 拒绝。请改选 bot:* 目标，由该 Bot 在群内转发协作。");
+        hops.push([t("群聊直投"), "hop-warn"]);
+        hops.push([t("需群成员身份"), "hop-warn"]);
+        notes.push(t("群聊直投需群成员身份。建议选择 Bot 转发。"));
       } else if (mode === "direct") {
         U();
-        hops.push(["桥接 agent send", ""]);
-        hops.push([target.startsWith("bot:") ? botName + " Home Chat" : (target || "激活终端"), "hop-bot"]);
-        hops.push(["agent wait / read 取回信", ""]);
+        hops.push([t("Bridge 投递"), ""]);
+        hops.push([target.startsWith("bot:") ? botName + " · " + t("Bot 对话") : (target || t("激活终端")), "hop-bot"]);
+        hops.push([t("任务完成"), ""]);
         U();
-        notes.push("Direct：agent send 直投到 Bot 的 Home Chat，用 agent wait 等待真终态。仅本机 Bot 生效，远程 / 非 Bot 目标会自动回退邮件。");
+        notes.push(t("仅本机 Bot；远程目标回退 Mail。"));
       } else {
         // mail
         U();
-        hops.push(["桥接 orchestration send", ""]);
+        hops.push([t("Bridge 投递"), ""]);
         if (target.startsWith("bot:")) {
-          hops.push([botName + " Home Chat", "hop-bot"]);
+          hops.push([botName + " · " + t("Bot 对话"), "hop-bot"]);
           const collabOn = document.getElementById("groupCollabToggle")
             && document.getElementById("groupCollabToggle").checked;
           if (groupRelayBots.has(botName)) {
-            hops.push([collabOn ? botName + " 群 automation @成员（群内可见）" : botName + " agent mail 私聊 @成员", "hop-bot"]);
+            hops.push([collabOn ? botName + " · " + t("群内协作") : botName + " · " + t("私聊协作"), "hop-bot"]);
           }
-          hops.push(["orchestration reply 回传", ""]);
+          hops.push([t("邮件回传"), ""]);
           U();
           if (groupRelayBots.has(botName)) {
             notes.push(collabOn
-              ? "群协作已开启：仅群聊请求会提示 Bot 在指定群中协作，协作过程在群内可见。"
-              : "群协作未开启：该 Bot 是群成员，但会通过 agent mail 私聊协作，群墙不可见。如需群内可见，打开「Agent 与触发」页的「群协作（群可见）」开关。");
+              ? t("群聊请求在 Orca 群内协作，可见。")
+              : t("群协作未开启，成员私下协作。"));
           }
         } else {
-          hops.push([target || "激活终端", "hop-bot"]);
-          hops.push(["orchestration reply 回传", ""]);
+          hops.push([target || t("激活终端"), "hop-bot"]);
+          hops.push([t("邮件回传"), ""]);
           U();
         }
       }
@@ -1494,6 +1633,7 @@
         warnBox.style.display = "none";
         if (healthWarn) healthWarn.style.display = "none";
         if (verBadge) verBadge.textContent = "";
+        const scope=document.getElementById("accountScope");if(scope)scope.hidden=true;
         return;
       }
       if (verBadge) {
@@ -1517,6 +1657,8 @@
 
       const accounts = Array.isArray(st.accounts) ? st.accounts : [];
       selectedAccount = st.selected_account || (accounts[0] && accounts[0].id) || "default";
+      const accountScope=document.getElementById("accountScope");
+      if(accountScope){accountScope.hidden=false;accountScope.textContent=t("当前账号")+" · "+selectedAccount;}
       const countLabel = document.getElementById("accountCountLabel");
       if (accounts.length > 1) {
         countLabel.textContent = t("多账号隔离（{n} 个账号）").replace("{n}", String(accounts.length));
@@ -1816,8 +1958,8 @@
         if (sc.version) parts.push(`v${sc.version}`);
         if (sc.git_sha && sc.git_sha !== "unknown") parts.push(sc.git_sha);
         if (sc.pid) parts.push(`PID ${sc.pid}`);
-        if (sc.url) parts.push(sc.url);
-        subEl.textContent = parts.join(" · ") || "online";
+        subEl.title=[...parts,sc.url||""].filter(Boolean).join(" · ");
+        subEl.textContent = [sc.version?"v"+sc.version:"",sc.pid?"PID "+sc.pid:""].filter(Boolean).join(" · ") || "online";
         startBtn.style.display = "none";
         installBtn.style.display = "none";
         if (copySetupBtn) copySetupBtn.style.display = "none";
@@ -2369,11 +2511,13 @@
       if (!filePolicyState) return;
       const r=filePolicyState.running, account=fp("fpAccount").value, host=fp("fpHost").value.trim();
       fp("fpRunning").textContent = [
-        fpText("当前全局本地：","Running global local: ") + fpRootSummary(r.local_roots),
-        fpText("当前全局远程：","Running global remote: ") + fpRootSummary(r.remote_roots,true),
-        fpText("当前账号有效目录：","Running account effective roots: ") + fpRootSummary(fpOverride(r.account_dirs,account,r.local_roots)),
-        fpText("当前主机有效目录：","Running host effective roots: ") + fpRootSummary(fpOverride(r.host_dirs,host,r.remote_roots),true),
-        fpText("单文件大小上限：","Maximum file size: ") + r.max_file_upload_bytes + " bytes",
+        fpText("本机：","Local: ") + fpRootSummary(fpOverride(r.account_dirs,account,r.local_roots)),
+        fpText("远程：","Remote: ") + fpRootSummary(fpOverride(r.host_dirs,host,r.remote_roots),true),
+        fpText("单文件上限：","File limit: ") + (r.max_file_upload_bytes/1048576).toFixed(1) + " MiB",
+      ].join("\n");
+      fp("fpGlobalRunning").textContent = [
+        fpText("本机：","Local: ") + fpRootSummary(r.local_roots),
+        fpText("远程：","Remote: ") + fpRootSummary(r.remote_roots,true),
       ].join("\n");
     }
     function fpRenderOverride(scope) {
@@ -2594,17 +2738,12 @@
       const unknown=dt("未知（请在 Orca 核对）","Unknown (check Orca)");
       const location=route.location==="remote" ? dt("远程 SSH","Remote SSH")+" · "+route.host :
         route.location==="local" ? dt("本机运行","Local execution") : route.location==="remote_unavailable" ? dt("远程环境（未映射可用 SSH）","Remote environment (no verified SSH mapping)")+" · "+(route.host||"") : unknown;
-      const roots=route.location==="remote" ? res.running_remote_roots : res.running_local_roots;
       d("dirRoute").textContent=[
-        dt("账号：","Account: ")+res.account_id,
-        dt("已生效路由：","Running route: ")+(route.target||dt("自动/未绑定","Automatic/unbound")),
-        dt("执行位置：","Location: ")+location,
-        dt("Orca 报告的目录（非授权保证）：","Orca-reported directory (not permission proof): ")+(route.working_dir||unknown),
-        dt("本机 Direct 输出根：","Local Direct output root: ")+(res.local_output_dir||"—"),
-        dt("Bridge 本机上下文：","Bridge-local context: ")+(res.context_dir||"—"),
-        dt("当前有效附加回传目录：","Effective extra delivery roots: ")+(!["local","remote"].includes(route.location)?unknown:fpRootSummary(roots,route.location==="remote")),
-        dt("单文件上限：","Max file size: ")+(res.max_file_bytes/1048576).toFixed(1)+" MiB",
-        dt("推荐产物目录：","Recommended artifact directory: ")+(res.recommendation||unknown)
+        res.account_id+" · "+location,
+        dt("路由：","Route: ")+(route.target||dt("自动/未绑定","Automatic/unbound")),
+        dt("Orca 工作目录：","Orca workspace: ")+(route.working_dir||unknown),
+        ...(route.location==="local"?[dt("本机产物根：","Local output root: ")+(res.local_output_dir||"—")]:[]),
+        ...(res.recommendation&&res.recommendation!==res.local_output_dir?[dt("推荐目录：","Suggested directory: ")+res.recommendation]:[])
       ].join("\n");
       if(route.location==="remote"&&route.host) {
         const hosts=d("fpHostList");
@@ -2628,17 +2767,15 @@
           remote_unverified:dt("未确认远程检查结果","Remote result unverified"),
           create_failed:dt("目录创建失败","Directory creation failed")};
         d("dirCheck").textContent=[
-          dt("检测结果：","Check result: ")+(checks[c.detail]||c.detail),
-          dt("路径存在：","Exists: ")+yesno(c.exists),
-          dt("符合路径安全规则：","Safe directory shape: ")+yesno(c.safe),
-          dt("Bridge / SSH 可读：","Bridge / SSH readable: ")+yesno(c.readable),
-          dt("Bridge / SSH 可写：","Bridge / SSH writable: ")+yesno(c.writable)+(c.write_check==="ssh_permission_bits"?dt("（权限位，未实际写入）"," (permission bits; no actual write)"):""),
-          dt("回传目录策略：","Delivery policy: ")+(auth[res.authorization]||unknown),
-          dt("Agent 真实权限：需在 Orca 确认，不等同于 Bridge 检测。","Actual Agent permission: verify in Orca; not equivalent to Bridge checks."),
-          ...(c.children_truncated?[dt("仅显示部分普通子目录；可手动输入其余安全路径。","Only some ordinary subdirectories shown; enter another safe path manually.")]:[])
-        ].join("\n");
+          (c.safe===true&&c.exists===true?"✓ ":"⚠ ")+(checks[c.detail]||c.detail),
+          dt("存在：","Exists: ")+yesno(c.exists)+" · "+dt("安全：","Safe: ")+yesno(c.safe),
+          dt("可读：","Readable: ")+yesno(c.readable)+" · "+dt("可写：","Writable: ")+yesno(c.writable)+(c.write_check==="ssh_permission_bits"?dt("（SSH 权限位）"," (SSH permission bits)"):""),
+          dt("回传：","Delivery: ")+(auth[res.authorization]||unknown),
+          dt("Agent 权限需在 Orca 确认。","Verify Agent permissions in Orca."),
+          ...(c.children_truncated?[dt("仅显示部分子目录。","Some subdirectories shown.")]:[])
+        ].join("\\n");
         for(const child of c.children||[]){
-          const btn=document.createElement("button");btn.type="button";btn.textContent=child;
+          const btn=document.createElement("button");btn.type="button";btn.textContent=child.split(/[\\/]/).filter(Boolean).pop()||child;btn.title=child;
           btn.onclick=()=>{d("dirPath").value=child; directoryOperation("browse");};
           d("dirChildren").append(btn);
         }
@@ -3110,6 +3247,8 @@
 
     // 用缓存的状态直接重绘动态区域，避免重新请求，也不覆盖用户尚未保存的表单输入。
     function rerenderLocalizedDynamic() {
+      fpUpdateRunning();
+      directoryRender();
       if (lastStatus) {
         const dirty = formDirty;
         const loaded = hasLoadedOnce;
