@@ -44,6 +44,8 @@ Download and extract the full release for your platform. Import its `skills/weco
 - `/stop 12`: stop Bridge waiting and delivery for that task; does not guarantee Agent termination.
 - `/resume 12`: recover unsubmitted work; `/resend 12`: resend a stored result without executing again.
 
+Send `/dirs` to view conversation execution location and delivery limits. Administrators can discover and check local/SSH directories under Workspace & files.
+
 See the [user guide](docs/usage.en.md) for account binding, routes, task commands and file delivery.
 
 ## Documentation

@@ -17,6 +17,7 @@ Default listener: `127.0.0.1:9488`. All requests require `X-Admin-Token`. The lo
 | GET `/api/tasks?account=ops&page=1&status=running&id=12` | Account/page/state/ID filters; explicit running task detail may include progress |
 | POST `/api/tasks/cancel-waiting` | `{"account":"ops","id":12}`; only capacity waits, conflicts if no longer waiting |
 | POST `/api/settings` | Hot-update account routes and rules |
+| POST `/api/directories` | Directory discovery, bounded browsing and checks on the current assigned route |
 | GET/POST `/api/file-policy` | Running/saved policy; saved values apply after restart |
 | POST `/api/accounts` | Add after new QR pairing; no manual Bot ID/Secret |
 | POST `/api/accounts/enabled` | `{"account_id":"ops","enabled":false}`; hot enable/disable |
@@ -31,6 +32,8 @@ Read-only example (provide the token locally without printing it):
 ```bash
 curl -fsS -H "X-Admin-Token: $ADMIN_TOKEN" http://127.0.0.1:9488/api/metrics
 ```
+
+Directory center: `{"account_id":"ops","op":"discover"}` returns the running route/host, Orca workspace and recommendation. Subsequent `browse` / `inspect` / `prepare` must include `path`, `expected_target`, `expected_location` and `expected_host` (null for local) matching the returned route. Stale routes are rejected. Only prepare creates the server-selected recommendation; inspect writes/removes a random marker locally and probes remote permission bits without writing. No directory operation grants file delivery permission.
 
 File policy edits use `scope` = `global` (`local_roots`, `remote_roots`), `account` (`account`, `inherit`, `roots`), or `host` (`host`, `inherit`, `roots`). An empty list is not unrestricted access. Saving reports a pending restart.
 

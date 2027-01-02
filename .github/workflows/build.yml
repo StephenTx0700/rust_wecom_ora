@@ -143,6 +143,7 @@ jobs:
           node tests/bot_creation_panel_smoke.cjs
           node tests/account_entrypoints_smoke.cjs
           node tests/file_policy_panel_smoke.cjs
+          node tests/directory_center_panel_smoke.cjs
           node tests/sidecar_lifecycle_smoke.cjs
           node tests/sidecar_release_version_smoke.cjs
           node tests/release_signature_smoke.mjs

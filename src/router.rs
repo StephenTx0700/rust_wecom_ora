@@ -3620,6 +3620,43 @@ impl BridgeRouter {
                 };
                 Ok(Some(format!("已切换账号 `{account_id}` 的当前目标至 `{alias}` (`{target_id}`)。{extra}")))
             }
+            "/dirs" => {
+                let rt = ctx.prefs.read().await.clone();
+                let prefs = ctx.orca.runtime_prefs_snapshot();
+                let target = crate::orca::resolve_orchestration_target(bot_id,&rt.default_terminal,"");
+                let mut report = crate::detect::OrcaDetection::default();
+                // Read only Orca target metadata, never issue an Agent instruction or
+                // probe a filesystem from a WeCom conversation.
+                if target.starts_with("bot:") || target.starts_with("chat:") {
+                    if let Ok(Ok(raw)) = tokio::time::timeout(Duration::from_secs(4),ctx.orca.list_bots_raw()).await {
+                        report.bots = crate::detect::parse_bot_list(&raw);
+                    }
+                } else if rt.backend == crate::config::OrcaBackend::CliTerminal {
+                    if let Ok(Ok(raw)) = tokio::time::timeout(Duration::from_secs(4),ctx.orca.list_worktrees_raw()).await {
+                        report.terminals = crate::detect::parse_worktree_terminals(&raw);
+                    }
+                }
+                let mut route = crate::directory_center::route_view(&target,rt.backend,&report);
+                if !scope.is_group() {
+                    let _=tokio::time::timeout(Duration::from_secs(6),ctx.orca.discover_directory_workspace(&mut route)).await;
+                }
+                let local = route.location=="local";
+                let auto = local && prefs.bridge_directives && rt.backend==crate::config::OrcaBackend::CliOrchestration
+                    && prefs.reply_transport==crate::config::ReplyTransport::Direct
+                    && (target.starts_with("bot:") || target.starts_with("chat:"))
+                    && crate::output_scope::configured_output_root(&prefs.output_dir).is_some();
+                let scoped = if auto && !scope.is_group() {
+                    self.store.attachment_session(session_key).await?.and_then(|id|
+                        crate::output_scope::ScopedOutputRoot::for_session(&prefs.output_dir,&id,false))
+                } else { None };
+                let local_count = self.cfg.dispatch.account_dirs.get(account_id)
+                    .unwrap_or(&self.cfg.media.outgoing_allowed_dirs).len();
+                let remote_count = route.host.as_ref().map(|h|self.cfg.dispatch.host_dirs.get(h)
+                    .unwrap_or(&self.cfg.media.remote_outgoing_allowed_dirs).len()).unwrap_or(0);
+                Ok(Some(crate::directory_center::conversation_dirs(scope.is_group(),route.host.as_deref().filter(|_|route.location=="remote"),
+                    local,route.working_dir.as_deref(),scoped.as_ref().map(|s|s.path()),
+                    local_count,remote_count,self.cfg.media.max_file_upload_bytes,auto)))
+            }
             "/status" => {
                 let s = self
                     .store
@@ -3758,7 +3795,7 @@ impl BridgeRouter {
                 }
             }
             "/help" => Ok(Some(
-                "支持指令：\n- `/tasks 页码` 查看个人任务，`/detail 编号` 查看详情，`/progress 编号` 查看已确认的直投 Agent 实时进度\n- `/add 编号 内容` 安排同会话后续轮次（不会中途注入），`/retry 编号` 重试未执行任务\n- `/resend 编号` 重发结果，`/resume 编号` 按当前配置恢复未提交任务\n- `/queue` 查看排队数，`/next 编号` 提前，`/cancel 编号` 取消，`/clearqueue` 清空个人队列\n- `/stop 编号`：仅停止本人精确任务的 Bridge 回传，Orca 可能仍在执行；请在 Orca 核对/停止。排队任务用 `/cancel 编号`。兼容的无编号 `/stop` 或 `/cancel` 为当前会话级尽力中断，不保证实际停止\n- `/new` 或 `/reset`：清空上下文并开启新会话\n- `/use <handle|bot:名称[@主机]|chat:bot[@主机]/会话id|别名>`：切换当前绑定的 Orca 终端、Bot 或群聊房间（远程 SSH 主机写 `@主机`）\n- `/terminals`：查看本机 Orca 桌面端活跃终端与工作区\n- `/bots`：查看已创建的 Orca Bots（含远程主机，支持 `/use bot:<名称>[@<主机>]`）\n- `/chats`：查看 Orca 群聊房间与其它会话（支持 `/use chat:<bot>[@<主机>]/<会话id>`）\n- `/status`：查看当前账号、会话、邮箱句柄与窗口状态\n- 支持直接发送文字、图片与文件。"
+                "支持指令：\n- `/tasks 页码` 查看个人任务，`/detail 编号` 查看详情，`/progress 编号` 查看已确认的直投 Agent 实时进度\n- `/add 编号 内容` 安排同会话后续轮次（不会中途注入），`/retry 编号` 重试未执行任务\n- `/resend 编号` 重发结果，`/resume 编号` 按当前配置恢复未提交任务\n- `/queue` 查看排队数，`/next 编号` 提前，`/cancel 编号` 取消，`/clearqueue` 清空个人队列\n- `/stop 编号`：仅停止本人精确任务的 Bridge 回传，Orca 可能仍在执行；请在 Orca 核对/停止。排队任务用 `/cancel 编号`。兼容的无编号 `/stop` 或 `/cancel` 为当前会话级尽力中断，不保证实际停止\n- `/new` 或 `/reset`：清空上下文并开启新会话\n- `/use <handle|bot:名称[@主机]|chat:bot[@主机]/会话id|别名>`：切换当前绑定的 Orca 终端、Bot 或群聊房间（远程 SSH 主机写 `@主机`）\n- `/terminals`：查看本机 Orca 桌面端活跃终端与工作区\n- `/bots`：查看已创建的 Orca Bots（含远程主机，支持 `/use bot:<名称>[@<主机>]`）\n- `/chats`：查看 Orca 群聊房间与其它会话（支持 `/use chat:<bot>[@<主机>]/<会话id>`）\n- `/dirs`：查看当前会话执行位置、专属产物目录与回传限制\n- `/status`：查看当前账号、会话、邮箱句柄与窗口状态\n- 支持直接发送文字、图片与文件。"
                     .to_string(),
             )),
             _ => Ok(None),
@@ -6521,6 +6558,28 @@ mod remaining_fix_tests {
         assert!(drain(&mut rx).iter().any(|frame| frame.to_string().contains("未找到本人任务")));
         drop(router);
         let _=std::fs::remove_dir_all(base);
+    }
+
+    #[tokio::test]
+    async fn dirs_command_does_not_enqueue_or_create_session() {
+        let (router,ctx,mut rx,_base)=router_with_sender(false).await;
+        struct NoCli;
+        impl crate::transport::CliRunner for NoCli {
+            fn run<'a>(&'a self,_p:&'a str,_a:&'a [String],_env:&'a [(&'a str,&'a str)],_timeout:Duration)
+            -> futures_util::future::BoxFuture<'a,std::io::Result<crate::transport::CommandOutput>> {
+                Box::pin(async { panic!("/dirs with unbound target must not call CLI or send Agent work") })
+            }
+        }
+        router.accounts.write().await.get_mut("default").unwrap().orca=ctx.orca.clone().with_cli_runner(Arc::new(NoCli));
+        let mut msg=ws_msg("dirs-test");
+        msg.text="/dirs".into();
+        let route_key=SessionStore::route_scope_key_for_account(&ctx.session_key_id,&msg.scope,GroupIsolation::PerUser);
+        let key=SessionStore::build_session_key_for_account(&ctx.session_key_id,&msg.scope,GroupIsolation::PerUser,"default");
+        router.handle_message(msg.clone()).await.unwrap();
+        assert!(drain(&mut rx).iter().any(|f|f.to_string().contains("当前会话目录")));
+        assert_eq!(router.pending_queue_len(&route_key).await,0);
+        assert!(router.store.attachment_session(&key).await.unwrap().is_none());
+        assert!(router.store.task_rows("default",Some(&msg.scope),None,1,None).await.unwrap().is_empty());
     }
 
     #[tokio::test]

@@ -25,7 +25,7 @@ On Windows use the executable's full path with .exe. First-run setup and new/reb
    Creating a new Orca Bot is a separate user-approved operation. It does not automatically change an account route. Group collaboration needs an existing forwarder Bot added to the intended Orca group.
 6. Validate the connection with the local probe documented in [operation and recovery](operation.md). The user can then send a harmless unique text marker from their private WeCom conversation and confirm exactly one matching reply. Never infer that success from the bridge's process state.
 
-Use the existing panel to change file policy or route; do not write credentials or alter running configurations by guessing. For startup or upgrade outside the panel, use the shipped scripts with the exact selected config and allow existing work to drain. Default is one instance; backup and rollback before replacing it.
+Use Accounts & routing to select the target and Workspace & files to discover the current local or SSH workspace, inspect a directory, stage a recommendation, and review/save file policy. Do not treat Bridge/SSH checks as Agent permissions; never auto-authorize the whole disk or a remote root. WeCom `/dirs` reports the current conversation, not administrator-wide paths. Do not write credentials or alter running configurations by guessing. For startup or upgrade outside the panel, use the shipped scripts with the exact selected config and allow existing work to drain. Default is one instance; backup and rollback before replacing it.
 
 
 ### Verify release provenance (optional signed mode)

@@ -114,6 +114,10 @@ impl OrcaClient {
         })
     }
 
+    pub(crate) async fn discover_directory_workspace(&self, route:&mut crate::directory_center::DirectoryRoute) {
+        crate::directory_center::discover_bot_workspace(route,&self.cfg.cli_bin,self.cli_runner.clone()).await;
+    }
+
     pub fn with_cli_runner(mut self, runner: Arc<dyn CliRunner>) -> Self {
         self.cli_runner = runner;
         self
@@ -3949,7 +3953,7 @@ fn strip_path_wrappers(raw: &str) -> &str {
 /// 出站 `FILE:` 标记路径安全校验策略，防止通过提示词诱导 Bot 外带本机敏感文件或超大文件。
 #[derive(Debug, Clone)]
 pub struct FileMarkPolicy {
-    /// 允许回传的根目录白名单；为空时默认允许本机所有可读的非敏感普通文件，非空时仅允许白名单目录内的文件
+    /// 允许回传的根目录白名单。运行时由 for_bridge 加入当前会话附件和显式授权目录；空附加白名单不开放任意本机文件。
     pub allowed_roots: Vec<PathBuf>,
     // Distinct from explicit roots: checked against a pinned canonical identity and
     // the original non-reparse path every time an artifact is validated.

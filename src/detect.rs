@@ -13,6 +13,10 @@ pub struct DetectedTerminal {
     pub handle: String,
     pub label: String,
     pub worktree: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub execution_host_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub working_dir: Option<String>,
     pub status: Option<String>,
 }
 
@@ -26,6 +30,8 @@ pub struct DetectedBot {
     pub label: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub server: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub working_dir: Option<String>,
     pub agent: Option<String>,
     pub model: Option<String>,
     pub purpose: Option<String>,
@@ -42,12 +48,14 @@ pub struct DetectedChat {
     pub bot: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub server: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub working_dir: Option<String>,
     pub chat_id: String,
     pub is_group: bool,
 }
 
 /// 本机 Orca 自动检测汇总结果（供 CLI bind-orca、Web 向导与 GPUI 窗口共用）
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct OrcaDetection {
     pub cli_found: bool,
     pub cli_path: Option<String>,
@@ -383,9 +391,16 @@ pub fn parse_worktree_terminals(raw_json: &str) -> Vec<DetectedTerminal> {
     results
 }
 
+fn reported_working_dir(item: &Value) -> Option<String> {
+    ["cwd", "workingDirectory", "workingDir", "workdir", "workspacePath", "worktreePath"]
+        .iter().find_map(|key| item.get(*key).and_then(Value::as_str))
+        .map(str::trim).filter(|p| !p.is_empty() && p.len() <= 4096 && !p.chars().any(char::is_control))
+        .map(str::to_string)
+}
+
 fn collect_from_root(val: &Value, out: &mut Vec<DetectedTerminal>) {
     if let Some(arr) = val.as_array() {
-        collect_items(arr, None, out);
+        collect_items(arr, None, None, out);
         return;
     }
     if let Some(res) = val.get("result") {
@@ -396,12 +411,12 @@ fn collect_from_root(val: &Value, out: &mut Vec<DetectedTerminal>) {
     }
     for key in ["worktrees", "terminals", "sessions", "items", "panes"] {
         if let Some(arr) = val.get(key).and_then(|v| v.as_array()) {
-            collect_items(arr, None, out);
+            collect_items(arr, None, None, out);
         }
     }
 }
 
-fn collect_items(items: &[Value], parent_wt: Option<&str>, out: &mut Vec<DetectedTerminal>) {
+fn collect_items(items: &[Value], parent_wt: Option<&str>, parent_dir: Option<&str>, out: &mut Vec<DetectedTerminal>) {
     for item in items {
         let wt_name = item
             .get("worktreeName")
@@ -419,6 +434,7 @@ fn collect_items(items: &[Value], parent_wt: Option<&str>, out: &mut Vec<Detecte
             .and_then(|v| v.as_str())
             .map(|s| s.to_string());
 
+        let reported_dir = reported_working_dir(item).or_else(|| parent_dir.map(str::to_string));
         let has_nested = ["terminals", "panes", "sessions"]
             .iter()
             .any(|k| item.get(*k).and_then(|v| v.as_array()).is_some());
@@ -446,6 +462,8 @@ fn collect_items(items: &[Value], parent_wt: Option<&str>, out: &mut Vec<Detecte
                 handle: handle.to_string(),
                 label,
                 worktree: wt_name.map(|s| s.to_string()),
+                execution_host_id: item.get("executionHostId").or_else(||item.get("hostId")).and_then(Value::as_str).map(str::to_string),
+                working_dir: reported_dir.clone(),
                 status: status.clone(),
             });
         }
@@ -453,7 +471,7 @@ fn collect_items(items: &[Value], parent_wt: Option<&str>, out: &mut Vec<Detecte
         // 递归展开嵌套的 terminals / panes / sessions
         for nested_key in ["terminals", "panes", "sessions"] {
             if let Some(nested) = item.get(nested_key).and_then(|v| v.as_array()) {
-                collect_items(nested, wt_name, out);
+                collect_items(nested, wt_name, reported_dir.as_deref(), out);
             }
         }
     }
@@ -523,6 +541,7 @@ pub fn parse_bot_chats_on(
             title,
             bot: bot.to_string(),
             server: srv.map(str::to_string),
+            working_dir: reported_working_dir(item),
             chat_id: id.to_string(),
             is_group,
         });
@@ -643,6 +662,7 @@ fn collect_bot_items(items: &[Value], out: &mut Vec<DetectedBot>) {
             target,
             label,
             server,
+            working_dir: reported_working_dir(item),
             agent,
             model,
             purpose,

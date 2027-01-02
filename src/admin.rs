@@ -379,6 +379,7 @@ pub async fn run_admin_server_with_control(
         .route("/api/shutdown", post(api_shutdown))
         .route("/api/settings", post(api_settings))
         .route("/api/file-policy", get(api_file_policy).post(api_save_file_policy))
+        .route("/api/directories", post(api_directories))
         .route("/api/accounts", post(api_add_account))
         .route("/api/accounts/enabled", post(api_set_account_enabled))
         .route("/api/reload", post(api_reload))
@@ -1301,7 +1302,7 @@ async fn api_doctor(
         } else {
             "全局附加白名单为空：本机仅允许当前会话附件和安全专属产物目录；远程仅按显式白名单".to_string()
         },
-        "hint":"在 Agent 设置的文件回传权限页面编辑全局与覆盖规则；重启后生效。",
+        "hint":"在「工作目录与文件」编辑全局与覆盖规则；重启后生效。",
     }));
 
     let has_remote_bots = !remote_hosts.is_empty();
@@ -1440,6 +1441,131 @@ struct SettingsPayload {
 }
 
 static SAVE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// Admin-only directory operation, scoped to the selected account’s running route.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DirectoryRequest {
+    account_id: String,
+    op: String,
+    #[serde(default)]
+    path: String,
+    expected_target: Option<String>,
+    expected_location: Option<String>,
+    expected_host: Option<String>,
+}
+
+async fn api_directories(
+    State(state): State<AdminState>,
+    headers: HeaderMap,
+    Json(req): Json<DirectoryRequest>,
+) -> impl IntoResponse {
+    if !verify_admin_token(&headers, &state.token) { return unauthorized(); }
+    let bad = |message: &str| (StatusCode::BAD_REQUEST, Json(json!({"ok":false,"error":message})));
+    if req.account_id.trim().is_empty() || !matches!(req.op.as_str(),"discover"|"browse"|"inspect"|"prepare") {
+        return bad("请选择启用账号和有效目录操作");
+    }
+    let acct = match select_account(&state.accounts,Some(&req.account_id)).await {
+        Ok(a) => a, Err(resp) => return resp,
+    };
+    let Some(rt) = state.router.account_runtime_prefs(&acct.id).await else {
+        return bad("账号未运行");
+    };
+    let prefs = acct.orca.runtime_prefs_snapshot();
+    let mut report=crate::detect::OrcaDetection::default();
+    if rt.default_terminal.starts_with("bot:") || rt.default_terminal.starts_with("chat:") {
+        if let Ok(Ok(raw))=tokio::time::timeout(Duration::from_secs(5),acct.orca.list_bots_raw()).await {
+            report.bots=crate::detect::parse_bot_list(&raw);
+        }
+    } else if rt.backend==crate::config::OrcaBackend::CliTerminal {
+        if let Ok(Ok(raw))=tokio::time::timeout(Duration::from_secs(5),acct.orca.list_worktrees_raw()).await {
+            report.terminals=crate::detect::parse_worktree_terminals(&raw);
+        }
+    }
+    let mut route = crate::directory_center::route_view(&rt.default_terminal,rt.backend,&report);
+    if req.op=="discover" {
+        acct.orca.discover_directory_workspace(&mut route).await;
+    }
+    if req.op != "discover" && (req.expected_target.as_deref() != Some(route.target.as_str())
+        || req.expected_location.as_deref() != Some(route.location)
+        || req.expected_host != route.host) {
+        return bad("当前账号的目标或远程主机已变化，请重新检测");
+    }
+    if state.router.account_runtime_prefs(&acct.id).await
+        .is_none_or(|now| now.default_terminal != rt.default_terminal || now.backend != rt.backend) {
+        return bad("路由已变化，请重新检测");
+    }
+    let local_roots = state.cfg.dispatch.account_dirs.get(&acct.id).unwrap_or(&state.cfg.media.outgoing_allowed_dirs).clone();
+    let remote_roots = route.host.as_ref().map(|h|state.cfg.dispatch.host_dirs.get(h)
+        .unwrap_or(&state.cfg.media.remote_outgoing_allowed_dirs).clone()).unwrap_or_default();
+    let direct = route.location == "local" && prefs.reply_transport == crate::config::ReplyTransport::Direct
+        && prefs.bridge_directives && rt.backend == crate::config::OrcaBackend::CliOrchestration
+        && (route.target.starts_with("bot:") || route.target.starts_with("chat:"));
+    let mut recommendation: Option<String> = None;
+    let mut recommendation_create = false;
+    let mut ssh_home: Option<String> = None;
+    if matches!(req.op.as_str(),"discover"|"prepare") {
+        if route.location == "local" {
+            if direct && crate::output_scope::configured_output_root(&prefs.output_dir).is_some() {
+                recommendation = Some(prefs.output_dir.clone());
+            } else if let Some(parent) = state.cfg_path.parent().and_then(|p|p.canonicalize().ok())
+                .filter(|p|crate::orca::safe_scoped_output_directory(p)) {
+                recommendation = Some(parent.join("wecom-outputs").to_string_lossy().into_owned());
+                recommendation_create = true;
+            }
+        } else if route.location=="remote" {
+            let Some(host)=route.host.as_deref() else{return bad("远程主机未知");};
+            ssh_home = crate::directory_center::remote_home(host,crate::transport::default_remote_transport()).await;
+            recommendation = ssh_home.as_ref().map(|p|format!("{p}/wecom-outputs"));
+            recommendation_create = recommendation.is_some();
+        }
+    }
+    let mut check = None;
+    if req.op != "discover" {
+        if !matches!(route.location,"local"|"remote") { return bad("执行位置或 SSH 文件通道未确认；请绑定明确的本机或 SSH 目标"); }
+        if req.op=="prepare" && (!recommendation_create || recommendation.as_deref()!=Some(req.path.as_str())) {
+            return bad("只能创建当前检测得到的专属推荐目录；请重新检测");
+        }
+        let path=req.path.trim().to_string();
+        if path.is_empty() { return bad("请输入明确的绝对目录"); }
+        let inspected = if route.location=="local" {
+            let prepare=req.op=="prepare";
+            let browse=req.op=="browse";
+            let write_test=req.op=="inspect";
+            match tokio::task::spawn_blocking(move || if prepare {
+                crate::directory_center::prepare_local(std::path::Path::new(&path))
+            } else { crate::directory_center::inspect_local(&path,browse,write_test) }).await {
+                Ok(v)=>v, Err(_)=>return bad("本地目录检测失败"),
+            }
+        } else if let Some(host)=route.host.as_deref() {
+            crate::directory_center::inspect_remote(host,&path,req.op=="browse",req.op=="prepare",
+                crate::transport::default_remote_transport()).await
+        } else { return bad("远程主机未知"); };
+        check=Some(inspected);
+    }
+    // Only report an effective configured policy boundary, not that an arbitrary
+    // file could be sent: actual delivery still runs all file checks.
+    let authorization = check.as_ref().map(|c| {
+        if !c.safe {return "invalid";}
+        if route.location=="local" {
+            let Some(canon)=c.canonical_path.as_deref().map(PathBuf::from) else{return "unknown";};
+            if local_roots.iter().any(|r|PathBuf::from(r).canonicalize().is_ok_and(|p|canon.starts_with(p))) {
+                "explicit_root"
+            } else if direct && crate::output_scope::configured_output_root(&prefs.output_dir).as_ref()==Some(&canon) {
+                "scoped_parent_only"
+            } else {"not_authorized"}
+        } else if remote_roots.iter().any(|r| {
+            let root=r.trim_end_matches('/');
+            !root.is_empty() && (c.path==root || c.path.starts_with(&format!("{root}/")))
+        }) {"explicit_root"} else {"not_authorized"}
+    });
+    (StatusCode::OK,Json(json!({"ok":true,"account_id":acct.id,"route":route,
+        "context_dir":prefs.context_dir,"local_output_dir":prefs.output_dir,"direct_scoped_output":direct,
+        "running_local_roots":local_roots,"running_remote_roots":remote_roots,
+        "max_file_bytes":crate::file_policy_settings::FilePolicySnapshot::from_config(&state.cfg).max_file_upload_bytes,
+        "recommendation":recommendation,"recommendation_create":recommendation_create,
+        "ssh_home":ssh_home,"check":check,"authorization":authorization,"agent_permission":"unknown"})))
+}
 
 /// The Router owns a startup snapshot of media/dispatch settings. Distinguish
 /// running policy from disk configuration instead of claiming a hot update.

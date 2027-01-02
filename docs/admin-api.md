@@ -17,6 +17,7 @@
 | GET `/api/tasks?account=ops&page=1&status=running&id=12` | 按账号、页、状态或编号筛选；具体运行中编号可查看原请求进度 |
 | POST `/api/tasks/cancel-waiting` | `{"account":"ops","id":12}`，只取消并发等待，已离开等待返回冲突 |
 | POST `/api/settings` | 账号路由、规则等热更新 |
+| POST `/api/directories` | 当前绑定路由的目录发现、检测和有限浏览 |
 | GET/POST `/api/file-policy` | 当前与已保存目录策略；保存后安全重启生效 |
 | POST `/api/accounts` | 新扫码凭证新增，不允许手填 Bot ID/Secret |
 | POST `/api/accounts/enabled` | `{"account_id":"ops","enabled":false}`，启停与热加载 |
@@ -31,6 +32,8 @@
 ```bash
 curl -fsS -H "X-Admin-Token: $ADMIN_TOKEN" http://127.0.0.1:9488/api/metrics
 ```
+
+目录中心：`{"account_id":"ops","op":"discover"}` 获取当前默认路由、主机、Orca 工作区及建议。后续 `browse` / `inspect` / `prepare` 必须提供 `path`、`expected_target`、`expected_location`、`expected_host`（本地为 null），和返回的路由一致；服务端拒绝过期路由。仅 prepare 创建服务端推荐目录，inspect 仅在本机写入并清理随机标记；远程检查不写入。目录操作不修改权限配置。
 
 文件策略写入请求的 `scope` 为 `global`（`local_roots`, `remote_roots`）、`account`（`account`, `inherit`, `roots`）或 `host`（`host`, `inherit`, `roots`）。空列表不是授权所有目录；接口返回待重启提示。
 

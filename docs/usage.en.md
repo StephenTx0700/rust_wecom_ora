@@ -40,6 +40,7 @@ Send commands in the original WeCom conversation. Group sessions are per-user by
 | Command | Purpose |
 |---|---|
 | `/help`, `/status` | Help, current binding and state |
+| `/dirs` | Current conversation location and delivery limits; no real paths in groups |
 | `/bots`, `/terminals`, `/chats` | List targets |
 | `/use bot:name` | Switch target (also terminal or `chat:bot/chat-ID`) |
 | `/new` / `/reset` | Reset context; cancel pending unsubmitted work |
@@ -63,7 +64,14 @@ Task Center filters by account, state and ID. Explicit running-task detail can r
 
 ## 4. File delivery and execution policy
 
-Agent & Triggers controls the system prompt, context directory, execution mode and file delivery policy.
+System prompt and execution mode remain under Rules and Agent & Triggers. Open **Workspace & files**, select your WeCom account and save its target under Accounts & routing before discovery.
+
+1. Discover the running route, Orca-reported workspace and effective delivery roots. Orca workspace metadata is not proof of the Agent's shell cwd. Unknown targets and remote environments without a verified SSH mapping cannot be browsed.
+2. Enter an absolute path on the selected target or choose the recommendation. Browse bounded, ordinary subdirectories. Creating the suggested dedicated directory is an explicit operation; remote creation is confined to `wecom-outputs` under the verified SSH user's HOME.
+3. Check directory permissions. The local explicit write test creates/removes a random marker; remote checks SSH-user permission bits and physical paths without writing. Agent filesystem permissions still depend on Orca and the Agent.
+4. Stage a valid writable local Direct artifact root or local context directory, or stage delivery roots for the current account/SSH host while preserving existing effective roots. Review and save explicitly; file delivery rules still require a safe restart. Nothing is granted automatically.
+
+Send `/dirs` in the original WeCom conversation to view the location, verified conversation artifact folder and delivery limits. Groups do not expose real paths or administrator-wide lists.
 
 - By default only session attachments and the verified session output scope are allowed. With a valid local-direct `orca.output_dir`, the Agent receives a per-conversation subdirectory, never the shared root.
 - Add trusted absolute local or remote POSIX paths as needed. Account/host overrides inherit or replace the list. Explicit empty local roots remain conversation-only; empty remote roots deny remote delivery.

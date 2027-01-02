@@ -41,9 +41,13 @@ const stats = {ok:true,stats:{total_turns:42,turns_24h:7,sessions:6,received_tot
   delivered_replies:41,routes_canceled:1,routes_total:42,recent_canceled:[],
   daily:Array.from({length:7},(_,i)=>({day:["12-26","12-27","12-28","12-29","12-30","12-31","01-01"][i],received:[4,5,8,6,7,8,7][i],replies:[4,5,7,6,7,7,5][i]}))}};
 const filePolicy = {local_roots:["D:/demo/project","D:/demo/output"],remote_roots:[],account_dirs:{[ACCOUNT]:["D:/demo/project"]},
-  host_dirs:{"demo-build":["/srv/demo"]},max_file_upload_bytes:104857600};
+  host_dirs:{"demo-build":["/srv/demo"]},max_file_upload_bytes:20971520};
 const DEMO = {
   status,targets,metrics,stats,
+  directories:{ok:true,account_id:ACCOUNT,route:{target:BOT,location:"local",host:null,working_dir:"D:/demo/project",directory_source:"orca_bot_workspace"},
+    context_dir:prefs.context_dir,local_output_dir:prefs.output_dir,direct_scoped_output:true,
+    running_local_roots:["D:/demo/project"],running_remote_roots:[],max_file_bytes:20971520,
+    recommendation:"D:/demo/output",recommendation_create:false,check:null,authorization:null},
   sidecarStatus:{ok:true,running:true,mode:"managed",version:DEMO_VERSION,git_sha:"demo-build",pid:12345,url:"http://127.0.0.1:9488"},
   tasks:{ok:true,account:ACCOUNT,page:1,tasks:[
     {id:108,status:"running",target:BOT,updated:DEMO_TIME,started:DEMO_TIME-40,backend:"cli_orchestration",execution:"running",delivery:"pending",
@@ -74,9 +78,9 @@ const guides = {
   sessions:{n:"05",tag:"会话与统计  /  运行观察",headline:"跨轮次上下文，<br><em>运行统计</em> 一目了然",lead:"会话记录明确企微会话绑定的 Orca 会话；统计展示处理轮次、回传送达与取消，不把尝试失败混同任务失败。",
     bullets:[["01","会话隔离","私聊 / 群聊分别维护会话"],["02","近七日趋势","接收与回传走势"],["03","核对结果","按会话、任务与送达记录排查"]],
     panels:[{tab:"sessions",label:"独立会话与 Orca 标识"},{tab:"stats",label:"近七日趋势与处理统计"}]},
-  agent:{n:"06",tag:"Agent 与权限  /  执行边界",headline:"给 Agent 明确规则，<br><em>文件访问可配置</em>",lead:"配置系统提示词、补充指令、上下文与安全模式；单独管理本地、远程、账号和主机的文件目录权限。",
-    bullets:[["01","设置 Agent","按任务需要调整提示词与安全档位"],["02","目录权限","可配置账号/主机的覆盖与继承"],["03","生效提示","页面区分已保存与当前运行策略"]],
-    panels:[{tab:"agent",label:"执行设置 / 文件目录权限",focus:"#filePolicyCard"}]},
+  agent:{n:"06",tag:"工作目录与文件  /  执行边界",headline:"先发现工作区，<br><em>再配置文件回传</em>",lead:"按当前账号探测 Orca 工作区、本机或远程 SSH，显示推荐目录。实际 Agent 权限和 Bridge 文件回传授权分开配置。",
+    bullets:[["01","检测目录","定位当前执行主机及 Orca 工作区"],["02","权限与推荐","选择目录、检测后预填独立账号或主机范围"],["03","显式保存","确认授权范围，安全重启后生效"]],
+    panels:[{tab:"directories",label:"工作区发现 / 目录选择",focus:"#dirDiscoveryCard"},{tab:"directories",label:"文件回传权限 / 作用域",focus:"#filePolicyCard",pad:true}]},
 };
 const files = {cover:"cover.png",overview:"shot-1-overview.png",routing:"shot-2-routing.png",group:"shot-3-group.png",
   stats:"shot-4-stats.png",sessions:"shot-5-sessions.png",agent:"shot-6-agent.png"};

@@ -951,7 +951,7 @@ impl SshTarget {
     }
 
     /// 生成 ssh 主机参数（OpenSSH ssh 不接受 IPv6 方括号，端口只通过 -p 传递）。
-    fn ssh_host_arg(&self) -> String {
+    pub(crate) fn ssh_host_arg(&self) -> String {
         match &self.user {
             Some(u) => format!("{u}@{}", self.host),
             None => self.host.clone(),

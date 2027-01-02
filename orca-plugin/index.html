@@ -284,6 +284,7 @@
     <button type="button" class="tab-btn active" data-tab="overview" data-i18n="概览">概览</button>
     <button type="button" class="tab-btn" data-tab="rules" data-i18n="规则">规则</button>
     <button type="button" class="tab-btn" data-tab="agent" data-i18n="Agent 与触发">Agent 与触发</button>
+    <button type="button" class="tab-btn" data-tab="directories" data-i18n="工作目录与文件">工作目录与文件</button>
     <button type="button" class="tab-btn" data-tab="accounts" data-i18n="账号与路由">账号与路由</button>
     <button type="button" class="tab-btn" data-tab="groups" data-i18n="群协作">群协作</button>
     <button type="button" class="tab-btn" data-tab="sessions" data-i18n="会话记录">会话记录</button>
@@ -345,13 +346,7 @@
       <div class="muted" style="margin:6px 0 4px;" data-i18n="这里只放角色与行为规范；大段业务资料请放「上下文 / 规范目录」。">这里只放角色与行为规范；大段业务资料请放「上下文 / 规范目录」。</div>
       <textarea id="systemPromptInput" style="min-height:200px" placeholder="多行 Markdown，留空则使用内置默认" data-i18n-placeholder="多行 Markdown，留空则使用内置默认"></textarea>
     </div>
-    <div class="card">
-      <div class="row">
-        <strong data-i18n="上下文 / 规范目录">上下文 / 规范目录</strong>
-      </div>
-      <div class="muted" style="margin:6px 0 4px;" data-i18n="支持 ~ 和相对工作区路径；仅会话首次同步时注入解析后的目录路径与 Markdown 规则文件清单。">支持 ~ 和相对工作区路径；仅会话首次同步时注入解析后的目录路径与 Markdown 规则文件清单。</div>
-      <input type="text" id="contextDirInput" placeholder="如 ~/.orca/bots/windows 或留空" data-i18n-placeholder="如 ~/.orca/bots/windows 或留空" />
-    </div>
+    <div class="card"><button type="button" id="openContextDirectories" data-i18n="在工作目录与文件中配置上下文">在工作目录与文件中配置上下文</button></div>
   </div><!-- /panel-rules -->
 
   <div class="tab-panel" id="panel-agent">
@@ -409,10 +404,76 @@
       </select>
       <div class="muted" style="margin:6px 0 0;" data-i18n="只读仅提示 Agent 不写文件，实际权限由 Orca 与 Agent 决定；confirm 执行前发确认卡。">只读仅提示 Agent 不写文件，实际权限由 Orca 与 Agent 决定；confirm 执行前发确认卡。</div>
       <div class="muted" style="margin:10px 0 0;" data-i18n="投递模式（Mail / Direct / 终端直连）请在「账号与路由」页配置。">投递模式（Mail / Direct / 终端直连）请在「账号与路由」页配置。</div>
-      <label for="outputDirInput" data-i18n="产物输出目录">产物输出目录</label>
-      <input type="text" id="outputDirInput" placeholder="如 D:\rust-wecom-orca\rust-wecom-orca\data\out，留空不注入" data-i18n-placeholder="如 D:\rust-wecom-orca\rust-wecom-orca\data\out，留空不注入" />
+      <div class="btn-row"><button type="button" id="openAgentDirectories" data-i18n="在工作目录与文件中配置产物与回传">在工作目录与文件中配置产物与回传</button></div>
     </div>
 
+
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <strong data-i18n="仅群聊 @ 机器人响应">仅群聊 @ 机器人响应</strong>
+        <div class="muted" data-i18n="开启后群聊内需 @机器人 才触发 Orca 执行">开启后群聊内需 @机器人 才触发 Orca 执行</div>
+      </div>
+      <input type="checkbox" id="mentionToggle" checked />
+    </div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary data-i18n="会话与路由">会话与路由</summary>
+      <label for="isoSelect" data-i18n="群聊会话隔离">群聊会话隔离</label>
+      <select id="isoSelect">
+        <option value="per_user" data-i18n="per_user（每人独立上下文）">per_user（每人独立上下文）</option>
+        <option value="shared_room" data-i18n="shared_room（整群共享上下文）">shared_room（整群共享上下文）</option>
+      </select>
+      <label for="botNameInput" data-i18n="企微机器人 @ 显示名称（用于剔除 @前缀）">企微机器人 @ 显示名称（用于剔除 @前缀）</label>
+      <input type="text" id="botNameInput" value="Orca" />
+    </details>
+  </div>
+  </div><!-- /panel-agent -->
+
+  <div class="tab-panel" id="panel-directories">
+    <div class="card" id="dirDiscoveryCard">
+      <div class="row"><strong data-i18n="当前账号与执行位置">当前账号与执行位置</strong><button id="dirDetect" type="button" data-i18n="自动检测目录">自动检测目录</button></div>
+      <div class="muted" data-i18n="Orca 工作区决定 Agent 实际访问权限；以下设置只引导产物输出和控制 Bridge 文件回传，不是 Agent 沙箱。">Orca 工作区决定 Agent 实际访问权限；以下设置只引导产物输出和控制 Bridge 文件回传，不是 Agent 沙箱。</div>
+      <pre id="dirRoute" class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+      <div class="muted" id="dirStatus" role="status" style="white-space:pre-wrap"></div>
+      <div class="btn-row">
+        <button id="dirUseWorkspace" disabled type="button" data-i18n="选择 Orca 报告的工作区">选择 Orca 报告的工作区</button>
+        <button id="dirUseRecommendation" disabled type="button" data-i18n="选择推荐产物目录">选择推荐产物目录</button>
+        <button id="dirPrepare" disabled type="button" data-i18n="创建推荐专属目录">创建推荐专属目录</button>
+      </div>
+      <label for="dirPath" data-i18n="当前目标的绝对目录（手动输入或浏览子目录）">当前目标的绝对目录（手动输入或浏览子目录）</label>
+      <input id="dirPath" type="text" placeholder="D:\\Work\\reports / /srv/reports" disabled />
+      <div class="btn-row">
+        <button id="dirParent" disabled type="button" data-i18n="上一级目录">上一级目录</button>
+        <button id="dirBrowse" disabled type="button" data-i18n="浏览子目录">浏览子目录</button>
+        <button id="dirInspect" disabled type="button" data-i18n="检测目录权限">检测目录权限</button>
+      </div>
+      <div class="muted" data-i18n="检测本机写权限会创建并删除随机测试文件；远程仅检查 SSH 身份的权限位。不读取文件内容。">检测本机写权限会创建并删除随机测试文件；远程仅检查 SSH 身份的权限位。不读取文件内容。</div>
+      <div id="dirChildren" class="btn-row" style="flex-wrap:wrap"></div>
+      <pre id="dirCheck" class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+      <div class="btn-row">
+        <button id="dirStageOutput" disabled type="button" data-i18n="填入本机 Direct 产物目录">填入本机 Direct 产物目录</button>
+        <button id="dirStageContext" disabled type="button" data-i18n="填入本机上下文目录">填入本机上下文目录</button>
+        <button id="dirStageAllow" disabled type="button" data-i18n="预填当前账号或主机回传白名单">预填当前账号或主机回传白名单</button>
+      </div>
+      <div class="muted" data-i18n="推荐配置仅预填；确认下方作用域和目录后点击对应保存，不会自动授权或重启。">推荐配置仅预填；确认下方作用域和目录后点击对应保存，不会自动授权或重启。</div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <strong data-i18n="上下文 / 规范目录">上下文 / 规范目录</strong>
+      </div>
+      <div class="muted" style="margin:6px 0 4px;" data-i18n="Bridge 本机目录：仅会话首次同步时注入目录和 Markdown 文件清单，不会自动同步远程资料。">Bridge 本机目录：仅会话首次同步时注入目录和 Markdown 文件清单，不会自动同步远程资料。</div>
+      <input type="text" id="contextDirInput" placeholder="如 ~/.orca/bots/windows 或留空" data-i18n-placeholder="如 ~/.orca/bots/windows 或留空" />
+    </div>
+    <div class="card">
+      <strong data-i18n="本机 Direct 专属产物目录">本机 Direct 专属产物目录</strong>
+      <div class="muted" data-i18n="仅本机 Direct 生效，自动授权独立会话子目录，不授权整个根目录；远程请设置对应 SSH 主机回传白名单。">仅本机 Direct 生效，自动授权独立会话子目录，不授权整个根目录；远程请设置对应 SSH 主机回传白名单。</div>
+      <label for="outputDirInput" data-i18n="产物输出目录">产物输出目录</label>
+      <input type="text" id="outputDirInput" placeholder="D:\WeComOrca\wecom-outputs" />
+    </div>
     <div class="card" id="filePolicyCard">
       <div class="row">
         <strong data-i18n="文件回传权限">文件回传权限</strong>
@@ -451,30 +512,7 @@
       </details>
       <div class="muted" data-i18n="文件目录权限独立保存；只有安全重启 Bridge 后生效，不会自动重启。">文件目录权限独立保存；只有安全重启 Bridge 后生效，不会自动重启。</div>
     </div>
-
-  <div class="card">
-    <div class="row">
-      <div>
-        <strong data-i18n="仅群聊 @ 机器人响应">仅群聊 @ 机器人响应</strong>
-        <div class="muted" data-i18n="开启后群聊内需 @机器人 才触发 Orca 执行">开启后群聊内需 @机器人 才触发 Orca 执行</div>
-      </div>
-      <input type="checkbox" id="mentionToggle" checked />
-    </div>
-  </div>
-
-  <div class="card">
-    <details>
-      <summary data-i18n="会话与路由">会话与路由</summary>
-      <label for="isoSelect" data-i18n="群聊会话隔离">群聊会话隔离</label>
-      <select id="isoSelect">
-        <option value="per_user" data-i18n="per_user（每人独立上下文）">per_user（每人独立上下文）</option>
-        <option value="shared_room" data-i18n="shared_room（整群共享上下文）">shared_room（整群共享上下文）</option>
-      </select>
-      <label for="botNameInput" data-i18n="企微机器人 @ 显示名称（用于剔除 @前缀）">企微机器人 @ 显示名称（用于剔除 @前缀）</label>
-      <input type="text" id="botNameInput" value="Orca" />
-    </details>
-  </div>
-  </div><!-- /panel-agent -->
+  </div><!-- /panel-directories -->
 
   <div class="tab-panel" id="panel-accounts">
 
@@ -976,6 +1014,27 @@
       "邮件（orchestration send + inbox 轮询）": "Mail (orchestration send + inbox polling)",
       "直连仅本机 Bot 生效，远程 / 非 Bot 目标自动回退邮件。": "Direct only works on local bots; remote / non-bot targets fall back to mail.",
       "产物输出目录": "Output directory",
+      "工作目录与文件": "Workspace & files",
+      "在工作目录与文件中配置上下文": "Configure context in Workspace & files",
+      "在工作目录与文件中配置产物与回传": "Configure artifacts and delivery in Workspace & files",
+      "当前账号与执行位置": "Current account and execution location",
+      "自动检测目录": "Discover directories",
+      "Orca 工作区决定 Agent 实际访问权限；以下设置只引导产物输出和控制 Bridge 文件回传，不是 Agent 沙箱。": "Orca workspace controls actual Agent access. These settings guide artifact output and Bridge delivery; they are not an Agent sandbox.",
+      "选择 Orca 报告的工作区": "Choose Orca-reported workspace",
+      "上一级目录": "Parent directory",
+      "选择推荐产物目录": "Choose recommended artifact directory",
+      "创建推荐专属目录": "Create recommended dedicated directory",
+      "当前目标的绝对目录（手动输入或浏览子目录）": "Absolute directory on the current target (enter or browse children)",
+      "浏览子目录": "Browse subdirectories",
+      "检测目录权限": "Check directory permissions",
+      "检测本机写权限会创建并删除随机测试文件；远程仅检查 SSH 身份的权限位。不读取文件内容。": "Local write checks create and remove a random marker. Remote checks inspect SSH-user permission bits. No file content is read.",
+      "填入本机 Direct 产物目录": "Use as local Direct output root",
+      "填入本机上下文目录": "Use as local context directory",
+      "预填当前账号或主机回传白名单": "Stage current account or host delivery allowlist",
+      "推荐配置仅预填；确认下方作用域和目录后点击对应保存，不会自动授权或重启。": "Recommendations are staged only; review scope and paths and save explicitly. No automatic authorization or restart.",
+      "本机 Direct 专属产物目录": "Local Direct conversation artifact root",
+      "仅本机 Direct 生效，自动授权独立会话子目录，不授权整个根目录；远程请设置对应 SSH 主机回传白名单。": "Local Direct only; grants the verified conversation subdirectory, not the whole root. For remote files, configure the matching SSH host allowlist.",
+      "Bridge 本机目录：仅会话首次同步时注入目录和 Markdown 文件清单，不会自动同步远程资料。": "Bridge-local directory: includes directory and Markdown file list on first sync; does not synchronize remote materials.",
       "文件回传权限": "File delivery permissions",
       "重新读取（放弃未保存编辑）": "Reload (discard unsaved edits)",
       "空本地白名单仅允许本会话附件与安全专属产物目录，不允许任意文件。可显式授权可信目录；敏感文件、系统路径和大小检查仍生效。": "An empty local allowlist permits only the conversation's attachments and safe scoped outputs, not arbitrary files. Explicitly authorize trusted folders; sensitive paths and size checks still apply.",
@@ -1085,6 +1144,7 @@
           status: ["GET", `/api/status${acctQuery}`],
           targets: ["GET", "/api/targets"],
           saveSettings: ["POST", "/api/settings"],
+          directories: ["POST", "/api/directories"],
           filePolicy: ["GET", "/api/file-policy"],
           saveFilePolicy: ["POST", "/api/file-policy"],
           addAccount: ["POST", "/api/accounts"],
@@ -1101,7 +1161,7 @@
           return { ok: false, offline: true, error: "当前浏览器直连调试模式不支持该托管操作，请在 Orca 插件宿主中使用。" };
         }
         const [method, path] = map[action];
-        const timeoutMs = action === "doctor" ? 25000 : 15000;
+        const timeoutMs = action === "directories" ? 90000 : action === "doctor" ? 25000 : 15000;
         const res = await fetch(`${clean}${path}`, {
           method,
           redirect: "error",
@@ -2280,6 +2340,7 @@
         ]);
         if (mySeq !== refreshSeq) return;
         renderStatus(st, !!forceOverwrite);
+        directorySyncRoute();
         if (document.getElementById("panel-tasks").classList.contains("active")) loadTasks();
         if (tg && tg.ok) renderTargets(tg);
         await refreshSidecarAndMetrics(!hasLoadedOnce);
@@ -2362,13 +2423,13 @@
       for(const id of ["fpSaveGlobal","fpSaveAccount","fpSaveHost"]) fp(id).disabled=false;
     }
     async function loadFilePolicy(force=false) {
-      if(filePolicyBusy)return;
+      if(filePolicyBusy)return false;
       filePolicyBusy=true;
       try{
         const result=await invoke("filePolicy",{});
         if(!result?.ok)throw Error(result?.error||"Unavailable");
-        fpRender(result,force);
-      }catch(e){fp("fpStatus").textContent=fpText("读取文件权限失败：","Could not read file policy: ")+e.message;}
+        fpRender(result,force); return true;
+      }catch(e){fp("fpStatus").textContent=fpText("读取文件权限失败：","Could not read file policy: ")+e.message;return false;}
       finally{filePolicyBusy=false;}
     }
     async function saveFilePolicy(scope){
@@ -2481,6 +2542,212 @@
         btn.disabled = false;
       }
     }
+
+
+    // Directory discovery and preview are pinned to the current *running* account
+    // route. A late SSH result must never populate another account's controls.
+    let directoryState=null, directoryBusy=false, directorySeq=0, directoryAttemptKey="", directoryPendingKey="";
+    const d = id => document.getElementById(id);
+    const dt = (zh,en) => isEnglish ? en : zh;
+    function directoryAccount() {
+      return lastStatus?.ok && lastStatus.selected_account===selectedAccount &&
+        lastStatus.selected_account_enabled!==false && !selectedAccountDisabled ? selectedAccount : "";
+    }
+    function directoryCurrent() {
+      return directoryAccount() && directoryState?.account_id===directoryAccount() &&
+        directoryState.route?.target===(lastStatus.default_terminal||"");
+    }
+    function directoryMessage(zh,en) { d("dirStatus").textContent=dt(zh,en); }
+    function directoryParent(path) {
+      const normalized=String(path||"").replace(/[\\/]+$/,"");
+      const slash=Math.max(normalized.lastIndexOf("/"),normalized.lastIndexOf("\\"));
+      if(slash<=0)return "";
+      const parent=normalized.slice(0,slash);
+      return /^[A-Za-z]:$/.test(parent)||/^\\\\\?\\[A-Za-z]:$/.test(parent)?"":parent;
+    }
+    function directoryControls() {
+      const current=Boolean(directoryCurrent()), known=current&&["local","remote"].includes(directoryState.route.location);
+      const checked=known && directoryState.check?.safe && directoryState.check?.exists &&
+        directoryState.check.path===d("dirPath").value.trim();
+      const readable=checked&&directoryState.check.readable;
+      const local=known&&directoryState.route.location==="local";
+      d("dirDetect").disabled=directoryBusy||!directoryAccount();
+      d("dirPath").disabled=directoryBusy||!known;
+      d("dirBrowse").disabled=d("dirInspect").disabled=directoryBusy||!known||!d("dirPath").value.trim();
+      d("dirUseWorkspace").disabled=directoryBusy||!known||!directoryState.route.working_dir;
+      d("dirParent").disabled=directoryBusy||!known||!directoryParent(d("dirPath").value);
+      d("dirUseRecommendation").disabled=directoryBusy||!known||!directoryState.recommendation;
+      d("dirPrepare").disabled=directoryBusy||!known||!directoryState.recommendation_create;
+      d("dirStageOutput").disabled=directoryBusy||!readable||!local||!directoryState.direct_scoped_output||directoryState.check.writable!==true;
+      d("dirStageContext").disabled=directoryBusy||!readable||!local;
+      d("dirStageAllow").disabled=directoryBusy||!readable||directoryState.authorization==="explicit_root"||directoryState.authorization==="scoped_parent_only";
+    }
+    function directoryRender() {
+      if (!directoryCurrent()) {
+        d("dirRoute").textContent=dt("请先选择启用账号并检测。","Select an enabled account and discover directories.");
+        d("dirCheck").textContent="";
+        d("dirChildren").replaceChildren();
+        directoryControls();
+        return;
+      }
+      const res=directoryState, route=res.route;
+      const unknown=dt("未知（请在 Orca 核对）","Unknown (check Orca)");
+      const location=route.location==="remote" ? dt("远程 SSH","Remote SSH")+" · "+route.host :
+        route.location==="local" ? dt("本机运行","Local execution") : route.location==="remote_unavailable" ? dt("远程环境（未映射可用 SSH）","Remote environment (no verified SSH mapping)")+" · "+(route.host||"") : unknown;
+      const roots=route.location==="remote" ? res.running_remote_roots : res.running_local_roots;
+      d("dirRoute").textContent=[
+        dt("账号：","Account: ")+res.account_id,
+        dt("已生效路由：","Running route: ")+(route.target||dt("自动/未绑定","Automatic/unbound")),
+        dt("执行位置：","Location: ")+location,
+        dt("Orca 报告的目录（非授权保证）：","Orca-reported directory (not permission proof): ")+(route.working_dir||unknown),
+        dt("本机 Direct 输出根：","Local Direct output root: ")+(res.local_output_dir||"—"),
+        dt("Bridge 本机上下文：","Bridge-local context: ")+(res.context_dir||"—"),
+        dt("当前有效附加回传目录：","Effective extra delivery roots: ")+(!["local","remote"].includes(route.location)?unknown:fpRootSummary(roots,route.location==="remote")),
+        dt("单文件上限：","Max file size: ")+(res.max_file_bytes/1048576).toFixed(1)+" MiB",
+        dt("推荐产物目录：","Recommended artifact directory: ")+(res.recommendation||unknown)
+      ].join("\n");
+      if(route.location==="remote"&&route.host) {
+        const hosts=d("fpHostList");
+        if(!Array.from(hosts.children).some(x=>x.value===route.host)){
+          const option=document.createElement("option");option.value=route.host;hosts.append(option);
+        }
+      }
+      const c=res.check;
+      d("dirChildren").replaceChildren();
+      if (!c || c.path!==d("dirPath").value.trim()) {
+        d("dirCheck").textContent="";
+      } else {
+        const yesno=(v)=>v===true?dt("是","Yes"):v===false?dt("否","No"):dt("未检测","Not tested");
+        const auth={explicit_root:dt("已处于显式授权根下","Under an explicit authorized root"),
+          scoped_parent_only:dt("仅专属会话子目录，根目录不授权","Only a verified conversation subdirectory; parent not authorized"),
+          not_authorized:dt("尚未授权","Not authorized"),invalid:dt("无效或不安全","Invalid or unsafe"),unknown:unknown};
+        const checks={checked:dt("已检测","Checked"),invalid_or_unsafe:dt("路径无效、含链接或命中敏感目录","Invalid, linked or sensitive directory"),
+          missing_or_inaccessible:dt("目录不存在或不可访问","Directory missing or inaccessible"),
+          ssh_unavailable_or_permission_denied:dt("SSH 不可用或无权限；请检查 Doctor / 主机指纹","SSH unavailable or denied; check Doctor / host key"),
+          unsafe_parent:dt("推荐目录的上级不安全","Unsafe recommendation parent"),
+          remote_unverified:dt("未确认远程检查结果","Remote result unverified"),
+          create_failed:dt("目录创建失败","Directory creation failed")};
+        d("dirCheck").textContent=[
+          dt("检测结果：","Check result: ")+(checks[c.detail]||c.detail),
+          dt("路径存在：","Exists: ")+yesno(c.exists),
+          dt("符合路径安全规则：","Safe directory shape: ")+yesno(c.safe),
+          dt("Bridge / SSH 可读：","Bridge / SSH readable: ")+yesno(c.readable),
+          dt("Bridge / SSH 可写：","Bridge / SSH writable: ")+yesno(c.writable)+(c.write_check==="ssh_permission_bits"?dt("（权限位，未实际写入）"," (permission bits; no actual write)"):""),
+          dt("回传目录策略：","Delivery policy: ")+(auth[res.authorization]||unknown),
+          dt("Agent 真实权限：需在 Orca 确认，不等同于 Bridge 检测。","Actual Agent permission: verify in Orca; not equivalent to Bridge checks."),
+          ...(c.children_truncated?[dt("仅显示部分普通子目录；可手动输入其余安全路径。","Only some ordinary subdirectories shown; enter another safe path manually.")]:[])
+        ].join("\n");
+        for(const child of c.children||[]){
+          const btn=document.createElement("button");btn.type="button";btn.textContent=child;
+          btn.onclick=()=>{d("dirPath").value=child; directoryOperation("browse");};
+          d("dirChildren").append(btn);
+        }
+      }
+      directoryControls();
+    }
+    function directorySyncRoute() {
+      const key=directoryAccount()+"\n"+(lastStatus?.default_terminal||"");
+      if((directoryState && !directoryCurrent())||(directoryBusy&&directoryPendingKey!==key)){
+        directorySeq++;directoryBusy=false;directoryState=null;directoryAttemptKey="";
+        d("dirPath").value="";directoryMessage("账号或生效路由变化，请重新检测。","Account or running route changed; discover again.");
+      }
+      directoryRender();
+      if(d("panel-directories").classList.contains("active") && directoryAccount() && !directoryState && !directoryBusy && key!==directoryAttemptKey){
+        directoryOperation("discover");
+      }
+    }
+    async function directoryOperation(op) {
+      const account=directoryAccount();
+      if(!account||directoryBusy|| (op!=="discover"&&!directoryCurrent()))return;
+      const path=op==="prepare"?directoryState.recommendation:d("dirPath").value.trim();
+      const request={account_id:account,op};
+      if(op!=="discover"){
+        if(!path)return;
+        Object.assign(request,{path,expected_target:directoryState.route.target,
+          expected_location:directoryState.route.location,expected_host:directoryState.route.host??null});
+      }
+      const seq=++directorySeq;
+      if(op==="discover")directoryAttemptKey=account+"\n"+(lastStatus?.default_terminal||"");
+      directoryBusy=true;directoryPendingKey=account+"\n"+(lastStatus?.default_terminal||"");
+      directoryControls();
+      directoryMessage("正在检测当前目标目录…","Checking directories on the current target…");
+      try{
+        const res=await invoke("directories",request);
+        if(seq!==directorySeq||account!==directoryAccount())return;
+        if(!res?.ok)throw new Error(res?.error||dt("目录 API 不可用，请更新 Bridge。","Directory API unavailable; update Bridge."));
+        if(res.account_id!==account||res.route?.target!==(lastStatus.default_terminal||""))throw new Error(dt("结果所属路由已变化。","Result belongs to a changed route."));
+        if(op==="discover"){
+          directoryState=res;
+          d("dirPath").value=res.recommendation||res.route.working_dir||"";
+        }else{
+          if(res.route.location!==request.expected_location||(res.route.host??null)!==request.expected_host)throw new Error(dt("执行主机已变化。","Execution host changed."));
+          directoryState={...directoryState,...res,route:{...res.route,working_dir:res.route.working_dir||directoryState.route.working_dir,directory_source:res.route.directory_source||directoryState.route.directory_source},recommendation:res.recommendation||directoryState.recommendation,
+            recommendation_create:res.recommendation?res.recommendation_create:directoryState.recommendation_create};
+          d("dirPath").value=path;
+        }
+        directoryMessage("仅检测或创建目录，授权尚未修改。","Directory inspected or prepared; authorizations are unchanged.");
+      }catch(e){
+        if(seq!==directorySeq||account!==directoryAccount())return;
+        if(op!=="discover"&&directoryState)directoryState.check=null;
+        if(op==="discover")directoryState=null;
+        d("dirStatus").textContent=dt("目录操作失败：","Directory operation failed: ")+e.message;
+      }finally{
+        if(seq===directorySeq){directoryBusy=false;directoryRender();}
+      }
+    }
+    function directoryStageOutput() {
+      directoryControls(); if(d("dirStageOutput").disabled)return;
+      // A pending route edit is not the running route that was inspected.
+      if(d("targetSelect").value!==(lastStatus.default_terminal||"")||currentMode!=="direct"){
+        directoryMessage("请先保存当前 Orca 路由，再重新检测。","Save the Orca route first, then discover again.");return;
+      }
+      d("outputDirInput").value=directoryState.check.path;formDirty=true;
+      directoryMessage("已预填本机专属产物根；点击顶部保存设置。不会授权整个目录。","Staged local Direct output root; use Save settings. The whole directory is not authorized.");
+    }
+    function directoryStageContext() {
+      directoryControls();if(d("dirStageContext").disabled)return;
+      d("contextDirInput").value=directoryState.check.path;formDirty=true;
+      directoryMessage("已预填 Bridge 本机上下文目录；点击顶部保存设置。","Staged Bridge-local context directory; use Save settings.");
+    }
+    async function directoryStageAllow() {
+      directoryControls();if(d("dirStageAllow").disabled)return;
+      const state=directoryState;
+      const remote=state.route.location==="remote",scope=remote?"host":"account";
+      if(filePolicyBusy||filePolicyDirty.has(scope)){
+        directoryMessage("请先保存或放弃已有目录权限编辑。","Save or discard existing permission edits first.");return;
+      }
+      // Re-read saved policy before copying inherited roots so a stale panel
+      // cannot silently replace directories added since the last refresh.
+      if(!await loadFilePolicy()){
+        directoryMessage("无法重新读取目录权限，未预填。","Could not refresh file policy; no change staged.");return;
+      }
+      directoryControls();
+      if(state!==directoryState||!directoryCurrent()||!filePolicyState||d("dirStageAllow").disabled||filePolicyDirty.has(scope))return;
+      const key=remote?state.route.host:state.account_id;
+      d(remote?"fpHost":"fpAccount").value=key;
+      fpRenderOverride(scope);
+      const current=filePolicyState.saved;
+      const inherited=remote?current.remote_roots:current.local_roots;
+      const overrides=remote?current.host_dirs:current.account_dirs;
+      const roots=fpOverride(overrides,key,inherited)||[];
+      const next=[...new Set([...roots,state.check.path])];
+      const mode=d(remote?"fpHostMode":"fpAccountMode"),area=d(remote?"fpHostRoots":"fpAccountRoots");
+      mode.value="override";area.disabled=false;area.value=next.join("\n");filePolicyDirty.add(scope);
+      if(typeof area.closest==="function"){const detail=area.closest("details");if(detail)detail.open=true;}
+      directoryMessage("已预填独立覆盖（保留原有效目录）；核对新增路径，再保存当前账号或主机权限。安全重启后生效。","Staged an explicit override preserving existing effective roots. Review and save account/host permissions; restart safely to apply.");
+    }
+    d("dirDetect").onclick=()=>directoryOperation("discover");
+    d("dirUseRecommendation").onclick=()=>{if(directoryCurrent()&&directoryState.recommendation){d("dirPath").value=directoryState.recommendation;directoryState.check=null;directoryRender();}};
+    d("dirUseWorkspace").onclick=()=>{if(directoryCurrent()&&directoryState.route.working_dir&&!d("dirUseWorkspace").disabled){d("dirPath").value=directoryState.route.working_dir;directoryState.check=null;directoryRender();}};
+    d("dirParent").onclick=()=>{const next=directoryParent(d("dirPath").value);if(next&&!d("dirParent").disabled){d("dirPath").value=next;directoryOperation("browse");}};
+    d("dirPrepare").onclick=()=>directoryOperation("prepare");
+    d("dirInspect").onclick=()=>directoryOperation("inspect");
+    d("dirBrowse").onclick=()=>directoryOperation("browse");
+    d("dirPath").oninput=()=>{if(directoryState)directoryState.check=null;directoryRender();};
+    d("dirStageOutput").onclick=directoryStageOutput;
+    d("dirStageContext").onclick=directoryStageContext;
+    d("dirStageAllow").onclick=directoryStageAllow;
+    for(const id of ["openContextDirectories","openAgentDirectories"])d(id).onclick=()=>document.querySelector('.tab-btn[data-tab="directories"]').click();
 
     function currentMutationAccount() {
       return lastStatus && lastStatus.ok && lastStatus.selected_account === selectedAccount &&
@@ -2928,7 +3195,7 @@
         if (btn.dataset.tab === "sessions") refreshSessions();
         if (btn.dataset.tab === "stats") refreshStats();
         if (btn.dataset.tab === "tasks") { updateFilters(); loadTasks(); }
-        if (btn.dataset.tab === "agent" && !filePolicyState) loadFilePolicy();
+        if (btn.dataset.tab === "directories") { if (!filePolicyState) loadFilePolicy(); directoryAttemptKey=""; directorySyncRoute(); }
       });
     });
 
@@ -2995,6 +3262,7 @@
       resetGroupConfirmation();
       document.getElementById("setupMsg").textContent = "";
       selectedAccount = e.target.value;
+      directorySyncRoute();
       syncAccountMutationControls();
       formDirty = false;
       refreshAll(true, selectedAccount);

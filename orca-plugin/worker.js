@@ -943,6 +943,8 @@ async function handleAction(action, payload) {
       return callAdmin("GET", "/api/targets");
     case "saveSettings":
       return callAdmin("POST", "/api/settings", payload || {});
+    case "directories":
+      return callAdmin("POST", "/api/directories", payload || {}, 90000);
     case "filePolicy":
       return callAdmin("GET", "/api/file-policy");
     case "saveFilePolicy":

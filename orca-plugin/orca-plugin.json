@@ -51,8 +51,8 @@
     },
     {
       "path": "assets/shot-6-agent.png",
-      "alt": "Agent 执行配置与文件目录权限：本地、远程、账号与主机策略及生效提示",
-      "caption": "Agent 配置与文件权限"
+      "alt": "工作目录与文件：Orca 工作区发现、本机与远程目录检测及文件回传权限",
+      "caption": "工作目录与文件回传"
     }
   ],
   "contributes": {
