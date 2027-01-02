@@ -350,11 +350,28 @@ impl Drop for InFlightGuard {
 pub const SESSION_GENERATIONS_SOFT_CAP: usize = 512;
 
 /// 流式进度占位 / 步骤刷新文案底部附带的醒目 /stop 提示（最终回复 finish=true 会整体替换进度文本，提示随之消失）
-pub const STOP_PROGRESS_HINT: &str = "\n\n> 🔸 **发送 `/tasks` 核对任务编号；已关联本机直投请求后可用 `/stop 编号` 停止 Bridge 回传，不保证 Orca 终止。**";
+pub const STOP_PROGRESS_HINT: &str = "\n\n🔶 **任务操作**\n- `/tasks` 查看任务编号\n- `/stop 编号` 停止已关联的本机直投任务回传\n\n⚠️ 停止回传不等于 Orca 已终止。";
 
-/// 在流式进度文案底部追加 /stop 提示（幂等，不重复追加）
+const TASK_STOP_CAUTION: &str = "⚠️ 停止回传不等于 Orca 已终止。";
+
+fn has_scoped_task_controls(text: &str) -> bool {
+    let mut lines = text.lines();
+    while let Some(line) = lines.next() {
+        if let Some(id) = line.strip_prefix("🔶 **任务 #").and_then(|v| v.strip_suffix("**")) {
+            if id.parse::<i64>().is_ok()
+                && lines.next().is_some_and(|v| v == format!("- `/progress {id}` 查看进度")) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// 在流式进度文案底部追加操作提示（幂等，不覆盖已有任务范围）
 pub fn with_stop_progress_hint(text: &str) -> String {
-    if text.contains(STOP_PROGRESS_HINT.trim_start()) || text.contains("停止 Bridge 回传，不保证 Orca 终止") {
+    if text.contains(STOP_PROGRESS_HINT.trim_start())
+        || has_scoped_task_controls(text)
+        || text.contains("停止 Bridge 回传，不保证 Orca 终止") {
         text.to_string()
     } else {
         format!("{text}{STOP_PROGRESS_HINT}")
@@ -362,10 +379,14 @@ pub fn with_stop_progress_hint(text: &str) -> String {
 }
 
 /// Scoped controls are stable even if an earlier acknowledgement remains visible.
-fn with_task_controls(text:&str, id:Option<i64>, can_stop:bool)->String {
-    let Some(id)=id else {return with_stop_progress_hint(text)};
-    let stop=if can_stop {format!("；`/stop {id}` 停止 Bridge 回传，不保证 Orca 终止")}else{"；尚未关联可精确停止的本机直投请求".into()};
-    format!("{text}\n\n> 🔸 **任务 #{id} · `/progress {id}` 查看进度{stop}。**")
+fn with_task_controls(text: &str, id: Option<i64>, can_stop: bool) -> String {
+    let Some(id) = id else { return with_stop_progress_hint(text) };
+    let controls = format!("{text}\n\n🔶 **任务 #{id}**\n- `/progress {id}` 查看进度");
+    if can_stop {
+        format!("{controls}\n- `/stop {id}` 停止回传\n\n{TASK_STOP_CAUTION}")
+    } else {
+        format!("{controls}\n\n⚠️ 当前任务暂不支持精确停止，请在 Orca 中操作。")
+    }
 }
 
 /// 异步轮次被 /stop、/cancel、/new、/reset 等作废后，用于收尾占位流的文本（替换掉进度与 /stop 提示）
@@ -3465,7 +3486,7 @@ impl BridgeRouter {
                     "已请求停止 Bridge 回传；Orca 可能仍在执行，请在 Orca 核对/停止。".to_string()
                 } else if row["request"].as_str().is_some_and(|v|!v.is_empty())
                     && self.store.running_progress_target(account_id,Some(scope),id).await?.is_some() {
-                    format!("发送 `/stop {id}` 停止 Bridge 回传（不保证 Orca 终止）。")
+                    format!("- `/stop {id}` 停止回传\n\n{TASK_STOP_CAUTION}")
                 } else {"尚未关联可精确核对的本机直投请求，停止执行请在 Orca 操作。".into()};
                 Ok(Some(format!("任务 #{id}\n{}\n\n{hint}",progress.render_zh())))
             }
@@ -7412,7 +7433,7 @@ mod remaining_fix_tests {
     fn stop_progress_hint_is_appended_once_and_final_reply_has_none() {
         let hinted = with_stop_progress_hint("⏳ 正在执行工具 `write_file`（1/3 步）");
         assert!(hinted.ends_with(STOP_PROGRESS_HINT));
-        assert!(hinted.contains("`/stop 编号` 停止 Bridge 回传，不保证 Orca 终止"));
+        assert!(hinted.contains("- `/stop 编号` 停止已关联的本机直投任务回传"));
         assert!(!hinted.contains("`/stop`"));
         assert!(!hinted.contains("<font"), "{hinted}");
         assert!(!hinted.contains("</font>"), "{hinted}");
@@ -7423,6 +7444,22 @@ mod remaining_fix_tests {
         let fin = crate::orca::render_final_reply("最终正文", &[], None, Duration::from_secs(3));
         assert!(!fin.contains("/stop"), "{fin}");
         assert!(!STOPPED_STREAM_TEXT.contains("/stop"));
+    }
+
+    #[test]
+    fn scoped_task_controls_have_one_command_per_line_and_no_generic_fallback() {
+        let ack = "⏳ Orca Bot：`wecom-bridge-no2` **正在处理** · 完成后自动回传";
+        let expected = format!("{ack}\n\n🔶 **任务 #17**\n- `/progress 17` 查看进度\n- `/stop 17` 停止回传\n\n{TASK_STOP_CAUTION}");
+        let bound = with_task_controls(ack, Some(17), true);
+        assert_eq!(bound, expected);
+        assert_eq!(with_stop_progress_hint(&bound), bound);
+        let unbound = with_task_controls(ack, Some(17), false);
+        assert!(unbound.contains("\n- `/progress 17` 查看进度"));
+        assert!(!unbound.contains("/stop"));
+        assert_eq!(with_stop_progress_hint(&unbound), unbound);
+        let generic = with_task_controls(ack, None, false);
+        assert!(generic.contains("\n- `/tasks` 查看任务编号\n- `/stop 编号`"));
+        assert_eq!(with_stop_progress_hint(&generic), generic);
     }
 
     #[tokio::test]
@@ -7553,6 +7590,8 @@ mod remaining_fix_tests {
         assert!(ack[0].to_string().contains("/stop 12"));
         assert!(ack[0].to_string().contains("/progress 12"));
         assert_ne!(ack[0]["body"]["msgtype"],"template_card");
+        assert_eq!(ack[0]["body"]["markdown"]["content"], plain.text);
+        assert!(plain.text.contains("\n- `/progress 12` 查看进度\n- `/stop 12` 停止回传\n\n"));
 
         let noticed = OutgoingMessage {
             text: crate::orca::append_receipt_notice(&plain.text, "A's Home chat stopped at its usage limit."),

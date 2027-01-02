@@ -256,7 +256,8 @@ async fn direct_prompt_and_file_policy_share_only_the_conversation_artifact_dire
     cfg.reply_transport=ReplyTransport::Direct;
     cfg.output_dir=output.to_string_lossy().into_owned();
     let client=OrcaClient::new(cfg).unwrap().with_cli_runner(Arc::new(runner.clone()));
-    let (_,pending)=client.send_turn_async("bot:testbot",&id,None,&[],"write a report",&[]).await.unwrap();
+    let (ack,pending)=client.send_turn_async("bot:testbot",&id,None,&[],"write a report",&[]).await.unwrap();
+    assert_eq!(ack.text, "⏳ Orca Bot：`testbot` **正在处理** · 完成后自动回传");
     assert!(pending.unwrap().is_direct());
     let calls=runner.calls();
     assert_eq!(calls.len(),2);

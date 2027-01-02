@@ -54,6 +54,8 @@ Send commands in the original WeCom conversation. Group sessions are per-user by
 | `/resend 12` | Resend a stored result without running the Agent |
 | `/add 12 extra request` | Create a linked follow-up, not an in-place update |
 
+Running acknowledgements display the task ID separately and put /progress and /stop on individual lines. A precise stop is offered only for a bound local-direct request; stopping delivery does not confirm Orca termination.
+
 Observed tools are not overall completion percentage. Numbered stop applies only to a bound local-direct request; later work on that target is fenced until terminal evidence. Bare `/stop` or `/cancel` is best-effort session interruption, retaining queued messages. `/steer` is not dispatched; use `/add`.
 
 The session queue holds at most three waiting tasks. Approval-mode tasks submit in ingress order, not card-click order. After a crash, verify unknown accepted work in Orca before retrying; the bridge does not automatically replay it.

@@ -5,7 +5,7 @@ Optional GUI and independently installed Orca/OS components are not included.
 The standalone JavaScript plugin uses Node built-ins; no Rust binary is bundled in it.
 Source license terms apply independently of the project's PolyForm license.
 Regenerate: python .github/scripts/third_party_notices.py
-Cargo.lock SHA256: dbcb57d9133e1202399302752e82a0075ef92a2ffe9d7a9560c2181acd317881
+Cargo.lock SHA256: 5106391b79197279d7aaecb5db12d28a509e6089babf412f2e72051ae217bb73
 Unique crates: 183
 
 Target x86_64-unknown-linux-gnu (179 crates):

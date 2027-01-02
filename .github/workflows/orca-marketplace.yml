@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       source_tag:
-        description: "Source release tag (required to publish; e.g. v1.0.1). Empty = selected commit preview."
+        description: "Source release tag (required to publish; e.g. v1.0.2). Empty = selected commit preview."
         required: false
         type: string
         default: ""

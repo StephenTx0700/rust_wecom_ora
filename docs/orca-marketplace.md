@@ -10,7 +10,7 @@ Orca 要求上架插件免费安装和使用。是否接受上述非商业授权
 
 | 参数 | 默认 | 用途 |
 |---|---|---|
-| source_tag | 空 | 空时预览所选提交；正式发布必须填已发布的稳定 tag，例如 v1.0.1 |
+| source_tag | 空 | 空时预览所选提交；正式发布必须填已发布的稳定 tag，例如 v1.0.2 |
 | publish_to_marketplace | false | 只导出并校验候选；true 时才允许执行独立发布 job |
 
 预览不需要市场仓库或发布密钥，不打 tag、不修改 GitHub 外部仓库。Action 只生成 orca-marketplace-candidate（根目录 manifest、JS/HTML、许可、配图和 Skill 源文件；无 EXE、ZIP、原生模块或运行数据），使用 Orca 官方固定版本验证器。执行环境须能下载官方验证器依赖。

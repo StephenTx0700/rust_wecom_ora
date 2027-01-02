@@ -210,7 +210,7 @@ To independently verify a downloaded asset, use the shipped Skill verifier
 with Node.js 22 and Python, an expected tag, and a trusted public key acquired
 separately from the release:
 
-    python skills/wecom-orca/scripts/verify_release.py --asset <archive> --checksums SHA256SUMS.txt --manifest RELEASE_PROVENANCE.json --signature RELEASE_PROVENANCE.sig --public-key <trusted-public.pem> --tag v1.0.1
+    python skills/wecom-orca/scripts/verify_release.py --asset <archive> --checksums SHA256SUMS.txt --manifest RELEASE_PROVENANCE.json --signature RELEASE_PROVENANCE.sig --public-key <trusted-public.pem> --tag v1.0.2
 
 Use checksum-only mode for older or unsigned releases; the Sidecar automatic
 download currently performs SHA-256 checks, not independent signature

@@ -768,7 +768,7 @@ impl OrcaClient {
             _ => recipient.clone(),
         };
         let mut ack_text =
-            format!("已投递至 Orca 目标 `{display_target}`，正在协作处理，结果稍后推送。");
+            format!("⏳ Orca 目标：`{display_target}` **正在处理** · 结果稍后推送");
         ack_text = append_inbound_notice(ack_text, inbound_notice.as_deref());
         // 回执 result.next 若是异常状态说明（如用量上限导致排队暂停），附到占位文案里直接展示给企微用户；
         // 正常投递的 next 只是给调用方 Agent 的例行说明，不会展示。
@@ -2016,7 +2016,7 @@ impl OrcaClient {
             sender: None,
         };
         let ack = OutgoingMessage {
-            text: format!("已投递至 Orca Bot `{bot_name}`（直投模式），正在处理，完成后立即回传。"),
+            text: format!("⏳ Orca Bot：`{bot_name}` **正在处理** · 完成后自动回传"),
             attachments: Vec::new(),
         };
         Ok((ack, Some(pending), None))
