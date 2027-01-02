@@ -14,6 +14,7 @@ Use the panel's Overview for connection details and task center for per-task sta
 
 | Command | Meaning |
 |---|---|
+| /dirs | Conversation location, scoped output and delivery limits (no paths in groups) |
 | /tasks | Recent tasks |
 | /detail 12 or /progress 12 | Detail or observed tool steps; not percentage |
 | /cancel 12 | Cancel a waiting task |
@@ -27,7 +28,7 @@ Unknown outcomes after restart require checking the original Orca request before
 
 ## Files
 
-If the routed task requests a file, create it inside the authorized conversation-specific output directory supplied by the bridge or a user-approved path. Verify the actual file exists. Return the exact absolute path on a separate line:
+For missing or blocked artifacts, use [directory configuration](directories.md): identify the actual host and running policy, prefer the scoped output directory, and have the Agent copy only this turn's artifact if a tool writes elsewhere. Verify the delivered file exists. Return its actual absolute path on a separate line outside a code fence:
 
     FILE: <absolute-path>
 

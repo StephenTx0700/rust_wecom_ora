@@ -31,11 +31,19 @@ Reload the Agent and confirm `wecom-orca` is available in its skill selector. Us
 - Install WeComOrca and guide me through WeCom account binding.
 - Route this account to an existing Orca Bot.
 - Investigate why the Bridge is offline or a task wasn't delivered.
+- Discover an account's Orca workspace and configure local or SSH artifact and delivery directories.
+- Diagnose an image generated in a tool's default folder and stage its safe return.
 - Verify my version and prepare a safe upgrade.
 
 The Agent checks the relevant host, existing installation and target account. QR scanning, approvals and potentially disruptive changes still follow native confirmation. Verify end-to-end with a harmless marker sent in the user's private WeCom chat; it should receive exactly one matching response.
 
-## 3. Troubleshoot
+## 3. Workspace and file delivery
+
+Identify the actual execution host and account's running route before opening Workspace & files. Treat the Orca workspace, local Direct artifact root, context folder and account/SSH-host delivery permission separately. Discovery does not prove Agent filesystem access; stage settings, save explicitly and safely restart after file-policy changes. Use native absolute paths on Windows, macOS and Linux, and remote POSIX paths for SSH. Empty local scope means conversation-only; empty remote scope denies delivery.
+
+If a tool generates this turn's output elsewhere, have the Agent copy it into the authorized delivery directory when permitted, preserve the original and return the exact `FILE:` path. Never broaden permissions or replay a task just to deliver an existing result. See the [user guide](usage.en.md).
+
+## 4. Troubleshoot
 
 The optional local helpers verify a release archive against its checksum file and inspect read-only aggregate Bridge health:
 
@@ -44,6 +52,6 @@ python scripts/verify_release.py --asset /path/to/archive.zip --checksums /path/
 python scripts/probe.py --admin-file /path/to/data/admin.json --config /path/to/config.toml
 ```
 
-Substitute actual paths. The installer does not overwrite changed Skills; the probe never prints the admin token or modifies the Bridge. Account connectivity alone is not proof of real delivery. See the [user guide](usage.en.md) for account, routing and task operations.
+Substitute actual paths. The installer does not overwrite differing Skills; back up the existing Skill, explicitly replace the full directory with the chosen version, and reload and verify the loaded copy. Updating a ZIP alone does not update an installed Skill.  the probe never prints the admin token or modifies the Bridge. Account connectivity alone is not proof of real delivery. See the [user guide](usage.en.md) for account, routing and task operations.
 
 References: [Agent Skills](https://agentskills.io/specification), [ChatGPT Skills](https://help.openai.com/en/articles/20001066-skills-in-chatgpt), [Orca Skills](https://github.com/stablyai/orca/blob/main/docs/site/content/docs/cli/skills.mdx).

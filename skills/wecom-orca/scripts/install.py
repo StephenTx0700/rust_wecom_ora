@@ -10,7 +10,7 @@ NAME = "wecom-orca"
 SOURCE = Path(__file__).resolve().parents[1]
 FILES = ("SKILL.md", "LICENSE", "NOTICE", "references/setup.md",
          "references/operation.md", "references/agents.md", "references/routing.md",
-         "references/message-contract.md", "scripts/probe.py", "scripts/install.py", "scripts/verify_release.py", "scripts/release_signature.mjs")
+         "references/message-contract.md", "references/directories.md", "scripts/probe.py", "scripts/install.py", "scripts/verify_release.py", "scripts/release_signature.mjs")
 AGENT_ROOTS = {"codex": ".agents", "cursor": ".cursor", "grok-build": ".cursor",
                "claude": ".claude", "gemini": ".gemini", "opencode": ".agents",
                "codebuddy": ".codebuddy", "trae": ".trae", "qoder": ".qoder", "qoder-cn": ".qoder",

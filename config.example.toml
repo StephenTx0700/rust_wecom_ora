@@ -64,8 +64,8 @@ max_inline_image_bytes = 4194304
 retention_days = 7
 # Bot 通过 `FILE: <路径>` 回传本地文件时，额外允许的目录白名单（可选）。
 # 空列表仅允许当前会话附件及安全专属产物目录，不是授权所有目录。信任的其它目录须显式授权。
-# 管理面板 Agent 设置 → 文件回传权限可编辑全局及覆盖列表；独立保存后必须安全重启 Bridge。
-# outgoing_allowed_dirs = ["/Users/me/orca-workspace", "/data/reports"]
+# 管理面板「工作目录与文件」→ 文件回传权限可编辑全局及覆盖列表；独立保存后必须安全重启 Bridge。
+# 本机目录示例（任选实际系统）：["D:/Work/reports"]、["/Users/me/reports"] 或 ["/home/me/reports"]
 outgoing_allowed_dirs = []
 # 远端 SSH 路径使用 POSIX 绝对目录，仅授权可信且无外部符号链接的目录。默认关闭。
 remote_outgoing_allowed_dirs = []
@@ -120,6 +120,7 @@ followups_enabled = true
 # 本机直投产物的既有绝对根目录，下发的是 wecom-sessions/<会话 UUID> 专属子目录。
 # 自动授权仅限该子目录；不会授权共享根目录。根须存在且非链接/重解析点。
 # 留空或根无效时不授予额外目录；会话附件及显式白名单仍有效。
+# Agent 优先在专属目录生成；工具只能使用默认目录时，在权限允许时复制本轮产物再回传，保留原件。
 # output_dir = ""
 # 方案 D：是否聚合本轮 turn 内的多条 assistant 文本（默认 true）。
 # 群协作 / 分步汇报时 turn 内会有多段 assistant 输出，只取最后一条会丢成员细节；

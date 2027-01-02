@@ -63,6 +63,7 @@ def main():
             dest = project / directory / "skills/wecom-orca"
             assert (dest / "SKILL.md").read_bytes() == (SKILL / "SKILL.md").read_bytes()
             assert (dest / "references/setup.md").is_file()
+            assert (dest / "references/directories.md").read_bytes() == (SKILL / "references/directories.md").read_bytes()
             assert command("install.py", "--agent", agent, "--project", project).returncode == 0
             (dest / "SKILL.md").write_text("user changes")
             assert command("install.py", "--agent", agent, "--project", project).returncode != 0

@@ -37,7 +37,7 @@ python scripts/install.py --agent cursor --project "D:\Projects\my-project"
 python scripts/install.py --agent grok-build --user
 ```
 
-把示例工作区改为实际路径。Hermes 使用 `--user`，自定义 profile 时设置实际的 `HERMES_HOME`。如果客户端提供本地 Skill 导入界面，也可导入整个目录。安装器不覆盖已有不同内容的 Skill，不修改 Bridge 配置。
+把示例工作区改为实际路径。Hermes 使用 `--user`，自定义 profile 时设置实际的 `HERMES_HOME`。如果客户端提供本地 Skill 导入界面，也可导入整个目录。安装器不覆盖已有不同内容的 Skill，不修改 Bridge 配置。升级 Skill 时先备份当前安装目录，再经确认替换完整 Skill 目录，重新打开 Agent 并核对已加载的目录说明；仅更新 ZIP 不会自动更新已安装副本。
 
 ChatGPT：有 Skills 上传权限的工作区可在 Plugins → Skills → Add → Upload 导入独立 ZIP，以产品和工作区实际权限为准。云端 Agent 必须另有获授权的本机执行环境，不能直接访问用户电脑的回环服务。
 
@@ -50,11 +50,19 @@ ChatGPT：有 Skills 上传权限的工作区可在 Plugins → Skills → Add �
 - 帮我在本机安装 WeComOrca，配置企微扫码绑定，并选择现有 Orca Bot。
 - 把指定企微账号的路由绑定到 Orca 中的 Codex Bot。
 - 检查 Bridge 连接为何离线、任务为何未送达。
+- 检测指定账号的 Orca 工作区，配置本机或远程 SSH 产物和回传目录。
+- 图片生成到了工具默认目录，检查如何安全复制至会话交付目录并回传。
 - 核对当前版本并给出安全升级方案。
 
 Agent 会先识别本机 Orca、已有 Bridge 和目标账号，再使用合适的官方 CLI 或管理面板。扫码、授权、重绑、群协作等操作仍按原流程确认。配置结束后，建议在企微单聊发送一条无副作用的测试消息，确认仅收到一次对应回复。
 
-## 3. 检查与排障
+## 3. 目录配置与文件交付
+
+Agent 先识别真实执行主机及当前账号的已生效路由，再进入「工作目录与文件」检测目录。分别处理 Orca 工作区、Direct 会话产物根、上下文目录和账号/SSH 主机回传授权。检测不代表 Agent 有 OS 读写权限；仅预填，不自动授权，保存白名单后需安全重启。Windows、macOS、Linux 使用本机绝对路径，SSH 使用远程 POSIX 路径。默认本机仅会话、远程禁止，空目录列表不是全盘授权。
+
+工具将本轮产物写到默认目录时，优先让 Agent 在权限允许时复制到已授权交付目录，保留原件并返回真实 `FILE:` 路径。不要扩大权限或重跑原任务来重发结果。详细操作见 [使用指南](usage.md)。
+
+## 4. 检查与排障
 
 可直接在 Skill 目录使用只读助手：
 

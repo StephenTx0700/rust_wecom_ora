@@ -23,7 +23,7 @@ Prefer the existing Orca panel. Identify the exact configuration and own authori
 ## Agent settings and permissions
 
 - Full, confirm, read_only are Bridge execution policies; confirm queues approval at ingress and preserves input order, read_only is a prompt restriction, not an OS sandbox. The external Agent and native Orca approvals remain distinct.
-- Use Agent & Trigger for prompt/context, follow-up behavior, safety setting and approved file roots. Empty local list is session-scoped; empty remote list denies remote outputs. Never expand to all disks or assume all workspaces are authorized.
+- Use Rules and Agent & Trigger for prompt, follow-up and safety settings. Directory settings and file access are in Workspace & files; follow [directory configuration](directories.md) for local/SSH discovery and scoped mutations. Empty local list is session-scoped; empty remote list denies remote outputs.
 - File policy changes become effective after a safe Bridge restart. Other supported settings may hot-reload; use the panel to verify current vs saved. Review active tasks before restarting.
 - Panel owns the generated SOUL mode block. Do not edit it manually or inject a second forwarding flow. If asked to verify actual task-side response format, see [message contract](message-contract.md).
 

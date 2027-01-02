@@ -11,7 +11,7 @@ A bridge between WeCom (Enterprise WeChat) and Orca Agents. Send a task from WeC
 - Smart Bot WebSocket connections and self-built app HTTPS callbacks.
 - Multiple WeCom accounts, independent Orca routes and group collaboration.
 - Task queues, approvals, progress, recovery and result replay.
-- Native Orca status bar, management panel, session statistics and file delivery policy.
+- Native Orca status bar, management panel, session statistics, Orca workspace discovery and local/SSH file delivery policies.
 
 ## Install and run
 
@@ -44,7 +44,7 @@ Download and extract the full release for your platform. Import its `skills/weco
 - `/stop 12`: stop Bridge waiting and delivery for that task; does not guarantee Agent termination.
 - `/resume 12`: recover unsubmitted work; `/resend 12`: resend a stored result without executing again.
 
-Send `/dirs` to view conversation execution location and delivery limits. Administrators can discover and check local/SSH directories under Workspace & files.
+Send `/dirs` to view conversation execution location and delivery limits. Administrators can discover workspaces and configure output folders and account/host delivery permissions under Workspace & files; an empty list is not unrestricted access.
 
 See the [user guide](docs/usage.en.md) for account binding, routes, task commands and file delivery.
 

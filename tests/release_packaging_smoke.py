@@ -118,6 +118,9 @@ def main():
         subprocess.run([sys.executable, str(unpacked / "wecom-orca/scripts/install.py"),
                         "--agent", "codex", "--project", str(project)], check=True)
         assert (project / ".agents/skills/wecom-orca/SKILL.md").read_bytes() == (ROOT / "skills/wecom-orca/SKILL.md").read_bytes()
+        assert (project / ".agents/skills/wecom-orca/references/directories.md").read_bytes() == (ROOT / "skills/wecom-orca/references/directories.md").read_bytes()
+        with zipfile.ZipFile(plugin) as z:
+            assert z.read("skills/wecom-orca/references/directories.md") == (ROOT / "skills/wecom-orca/references/directories.md").read_bytes()
         sums = pkg.release_checksums(ROOT, dist, tag)
         entries = dict(line.split("  ", 1)[::-1] for line in sums.read_text().splitlines())
         assert len(entries) == 6

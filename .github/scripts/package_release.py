@@ -30,7 +30,7 @@ SKILL_ARCHIVE = f"{PREFIX}-skill.zip"
 SKILL_DIR = "skills/wecom-orca"
 SKILL_FILES = ("SKILL.md", "LICENSE", "NOTICE", "references/setup.md",
                "references/operation.md", "references/agents.md", "references/routing.md",
-               "references/message-contract.md", "scripts/install.py", "scripts/probe.py", "scripts/verify_release.py", "scripts/release_signature.mjs")
+               "references/message-contract.md", "references/directories.md", "scripts/install.py", "scripts/probe.py", "scripts/verify_release.py", "scripts/release_signature.mjs")
 MAX_ARCHIVE = 150 * 1024 * 1024
 TARGETS = {
     "x86_64-unknown-linux-gnu": "tar.gz",
